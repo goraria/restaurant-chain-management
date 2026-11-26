@@ -1,0 +1,6 @@
+{
+    .yarnrc.yml {
+        nodeLinker: node-modules
+    }
+    pnpm install
+}

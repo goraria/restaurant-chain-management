@@ -1,0 +1,8 @@
+ALTER TABLE staff_attendance ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1 CHECK(version>0);
+CREATE TABLE IF NOT EXISTS menu_collection(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),merchant_id uuid NOT NULL,store_id uuid NOT NULL,name text NOT NULL,description text NOT NULL DEFAULT '',product_ids jsonb NOT NULL DEFAULT '[]',starts_at timestamptz,ends_at timestamptz,active boolean NOT NULL DEFAULT false,version integer NOT NULL DEFAULT 1 CHECK(version>0),CONSTRAINT menu_collection_interval CHECK(ends_at IS NULL OR starts_at IS NULL OR ends_at>starts_at));
+CREATE INDEX IF NOT EXISTS menu_collection_store_idx ON menu_collection(store_id);
+CREATE TABLE IF NOT EXISTS restaurant_content(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),merchant_id uuid NOT NULL,store_id uuid NOT NULL,title text NOT NULL,body text NOT NULL,kind text NOT NULL CHECK(kind IN('article','announcement','contact','policy')),published boolean NOT NULL DEFAULT false,created_by_user_id uuid REFERENCES public."user"(id),created_at timestamptz NOT NULL DEFAULT now(),version integer NOT NULL DEFAULT 1 CHECK(version>0));
+CREATE INDEX IF NOT EXISTS restaurant_content_store_idx ON restaurant_content(store_id);
+CREATE TABLE IF NOT EXISTS service_task(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),merchant_id uuid NOT NULL,store_id uuid NOT NULL,title text NOT NULL,description text NOT NULL DEFAULT '',assignee_id uuid,due_at timestamptz,status text NOT NULL DEFAULT 'open' CHECK(status IN('open','in_progress','done','cancelled')),version integer NOT NULL DEFAULT 1 CHECK(version>0));
+CREATE INDEX IF NOT EXISTS service_task_store_idx ON service_task(store_id);
+
