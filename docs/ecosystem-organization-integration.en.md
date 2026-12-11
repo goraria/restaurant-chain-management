@@ -21,7 +21,7 @@ A single organization may own retail stores and restaurants. Branch type is stor
 
 Browser components use same-origin caller/TanStack Query. The backend forwards the server-held bearer directly to the owning service using fetcher. Storage credentials and access tokens are not exposed to browser JavaScript.
 
-- GET/PUT /marketplace/context and /restaurant/context load/save the selected context.
+- GET/PUT /marketplace/context and /internal/context load/save the selected context.
 - Application /organization/:operation routes forward a fixed operation allowlist to SSO.
 - /external/organization/authorization supplies live organization/team grants.
 - SSO /external/organization/:operation validates resource, client, scope, subject, a live issuing session and native UserInfo revocation before invoking Organization APIs.
@@ -35,8 +35,8 @@ Browser components use same-origin caller/TanStack Query. The backend forwards t
 | --- | --- | --- |
 | Account/context | /account and seller selector | Administration layout selector |
 | Organization/team/member/invitation | /seller/organization | Existing organization/member pages use the SSO workspace |
-| Commerce workbench | /seller/workspace/[resource] | /administrator/commerce/[resource] |
-| Seven platform panels | /seller/service/[domain] | /administrator/service/[domain] |
+| Commerce workbench | /seller/workspace/[resource] | /admin/commerce/[resource] |
+| Seven account service panels | /seller/service/[domain] | /admin/service/legacy/[route] |
 
 Typed forms cover merchant, branch, category, attribute, product, SKU, warehouse, stock adjustment/transfer, tax, promotion, supplier and purchase orders. Order/customer/fulfillment/return screens present business records; order detail exposes authorized lifecycle actions. There is no unrestricted customer or payment-state CRUD.
 

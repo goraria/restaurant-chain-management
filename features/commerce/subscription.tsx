@@ -25,7 +25,7 @@ import {
 } from "@gorth-com/primitive/custom/select";
 import { Skeleton } from "@gorth-com/primitive/default/skeleton";
 
-import { StripePayment } from "@/features/payment/stripe-payment";
+import { StripePayment } from "@/components/form/stripe-payment";
 import { useAuth } from "@/hooks/use-auth";
 import type { BillingPrice } from "@/utils/billing-types";
 import type { PaymentProvider } from "@/utils/payment-types";

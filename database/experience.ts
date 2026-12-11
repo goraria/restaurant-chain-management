@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { userTable } from "./auth";
+import type { menuLayouts, menuTemplates } from "@/schemas/menu-collection";
 export const menuCollections = pgTable(
   "menu_collection",
   {
@@ -20,6 +21,14 @@ export const menuCollections = pgTable(
     name: text().notNull(),
     description: text().notNull().default(""),
     productIds: jsonb("product_ids").$type<string[]>().notNull().default([]),
+    template: text()
+      .$type<(typeof menuTemplates)[number]>()
+      .notNull()
+      .default("classic"),
+    layout: text()
+      .$type<(typeof menuLayouts)[number]>()
+      .notNull()
+      .default("grid"),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     active: boolean().notNull().default(false),
@@ -27,6 +36,14 @@ export const menuCollections = pgTable(
   },
   (t) => [
     index("menu_collection_store_idx").on(t.storeId),
+    check(
+      "menu_collection_template",
+      sql`${t.template} IN ('classic','modern','minimal','premium','mobile')`,
+    ),
+    check(
+      "menu_collection_layout",
+      sql`${t.layout} IN ('singleColumn','twoColumn','grid','categoryTabs')`,
+    ),
     check(
       "menu_collection_interval",
       sql`${t.endsAt} IS NULL OR ${t.startsAt} IS NULL OR ${t.endsAt}>${t.startsAt}`,
@@ -78,4 +95,3 @@ export const serviceTasks = pgTable(
     ),
   ],
 );
-

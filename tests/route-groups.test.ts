@@ -24,6 +24,8 @@ it("preserves every public page URL without duplicate route-group entries", () =
   );
   expect(urls).toEqual(expected);
   expect(new Set(urls).size).toBe(urls.length);
+  expect(urls.some((path) => path === "/administrator" || path.startsWith("/administrator/"))).toBe(false);
+  expect(urls.some((path) => path === "/setting" || path.startsWith("/setting/"))).toBe(false);
   expect(files.some((p) => p.startsWith("app/(pages)/"))).toBe(false);
 });
 
@@ -34,12 +36,11 @@ it("gives every legacy page its group layout and each dashboard area its own she
   }
   for (const area of [
     "manager",
-    "administrator",
+    "admin",
     "warehouse",
     "supplier",
     "staff",
     "customer",
-    "setting",
     "account",
     "dashboard",
   ]) {
@@ -55,7 +56,7 @@ it("gives every legacy page its group layout and each dashboard area its own she
   const root = readFileSync("app/layout.tsx", "utf8");
   expect(root).toContain("RestaurantProvider");
   expect(root).not.toContain("RestaurantLayout");
-  expect(readFileSync("layouts/dashboard.tsx", "utf8")).not.toContain(
-    "usePathname",
-  );
+  const settings = readFileSync("app/(settings)/settings/layout.tsx", "utf8");
+  expect(settings).toContain("RestaurantDashboardLayout");
+  expect(settings).toContain('section="settings"');
 });

@@ -450,11 +450,11 @@ export const entities: Record<string, EntityDefinition> = {
 };
 export function entityListUrl(key: string, m: string) {
   const e = entities[key]!;
-  if (e.source === "hospitality") return "/restaurant/workspace/" + e.resource;
+  if (e.source === "hospitality") return "/internal/workspace/" + e.resource;
   if (e.source === "operation")
-    return "/restaurant/operation/" + e.resource + "/page";
+    return "/internal/operation/" + e.resource + "/page";
   if (key === "merchant") return "/commerce/merchant";
-  if (key === "member") return "/restaurant/staff-directory";
+  if (key === "member") return "/internal/staff-directory";
   if (["supplier", "purchase"].includes(key))
     return "/commerce/merchant/" + m + "/procurement/" + key;
   if (["order", "customer", "fulfillment", "return"].includes(key))

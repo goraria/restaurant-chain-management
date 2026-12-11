@@ -230,7 +230,7 @@ export function ServiceFeed({ kind }: { kind: Kind }) {
         <Button
           variant="outline"
           nativeButton={false}
-          render={<Link href="/setting/notification" />}
+          render={<Link href="/settings/notification" />}
         >
           Tùy chọn thông báo
         </Button>

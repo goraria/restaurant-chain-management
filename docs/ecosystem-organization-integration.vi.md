@@ -21,8 +21,8 @@ Một organization có thể có cả Store và Restaurant. Loại hình nằm �
 
 Browser gọi endpoint cùng origin bằng caller/TanStack Query. Backend đọc phiên và chuyển bearer đến đúng service bằng fetcher. Token/credentials storage không trả vào JavaScript trình duyệt.
 
-- GET/PUT /marketplace/context hoặc /restaurant/context đọc/lưu ngữ cảnh.
-- /marketplace/organization/:operation và /restaurant/organization/:operation chuyển tiếp danh sách thao tác cố định tới SSO.
+- GET/PUT /marketplace/context hoặc /internal/context đọc/lưu ngữ cảnh.
+- /marketplace/organization/:operation và /internal/organization/:operation chuyển tiếp danh sách thao tác cố định tới SSO.
 - SSO /external/organization/authorization trả quyền org/team hiện tại.
 - SSO /external/organization/:operation kiểm tra resource/client/scope, subject, phiên còn hiệu lực và revocation qua native UserInfo trước khi gọi Organization API.
 - Delegation session chỉ tồn tại trong AsyncLocalStorage của lời gọi server; không nhận session qua header tùy ý và không sửa genericOAuth.
@@ -35,8 +35,8 @@ Browser gọi endpoint cùng origin bằng caller/TanStack Query. Backend đọc
 | --- | --- | --- |
 | Tài khoản / ngữ cảnh | /account, selector trong seller | Selector trong layout quản trị |
 | Org/team/member/invitation | /seller/organization | Các trang org/member hiện có được nối workspace SSO |
-| Nghiệp vụ Commerce | /seller/workspace/[resource] | /administrator/commerce/[resource] |
-| Bảy service | /seller/service/[domain] | /administrator/service/[domain] |
+| Nghiệp vụ Commerce | /seller/workspace/[resource] | /admin/commerce/[resource] |
+| Bảy màn dịch vụ của tài khoản | /seller/service/[domain] | /admin/service/legacy/[route] |
 
 Workspace nghiệp vụ có form theo loại dữ liệu cho merchant, store, category, attribute, product, SKU, warehouse, điều chỉnh/chuyển tồn, tax, promotion, supplier, purchase. Order/customer/fulfillment/return là danh sách nghiệp vụ; màn chi tiết order cung cấp thao tác vòng đời được backend cho phép. Không cho chỉnh tùy ý dữ liệu khách hàng hoặc trạng thái thanh toán bằng form CRUD.
 

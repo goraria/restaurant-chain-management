@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@gorth-com/primitive/cores/tanstack/query";
-import { caller } from "@/utils/caller";
+import { fetcher } from "@/utils/fetcher";
 import { useAuth } from "@/hooks/use-auth";
 export interface DomainRow {
   [key: string]: unknown;
@@ -18,7 +18,7 @@ export interface DomainPage {
 }
 export function useRestaurantQuery<T>(
   url: string,
-  params: Record<string, unknown> = {},
+  query: Record<string, unknown> = {},
   options: { enabled?: boolean; public?: boolean; raw?: boolean } = {},
 ) {
   const auth = useAuth();
@@ -27,12 +27,12 @@ export function useRestaurantQuery<T>(
       "restaurant-domain",
       options.public ? "public" : auth.account?.id,
       url,
-      params,
+      query,
     ],
     queryFn: () =>
-      caller<T>({
+      fetcher<T>({
         url,
-        params,
+        query,
         auth: !options.public,
         unwrapData: !options.raw,
       }),
@@ -50,7 +50,7 @@ export function useRestaurantMutation() {
       method?: "POST" | "PUT" | "PATCH" | "DELETE";
       body?: unknown;
     }) =>
-      caller<unknown>({
+      fetcher<unknown>({
         ...p,
         method: p.method ?? "POST",
         toast: { error: (e) => e.message },

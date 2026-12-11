@@ -5,12 +5,11 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/utils/fetcher", () => ({ fetcher: state.request }));
+vi.mock("@gorth-com/structure/utils/requester", () => ({ requester: state.request }));
 vi.mock("@/utils/environment", () => ({
   authUrl: "https://sso.test",
   oauthClientId: "app-test",
   oauthClientSecret: "fixture-confidential-secret",
-  oauthCommerceAudience: "https://commerce.test",
   isProduction: true,
 }));
 vi.mock("@/database", () => ({
@@ -128,9 +127,8 @@ it("calls only the fixed SSO endpoint, sends bearer server-side and does not for
   await rawGetOrganizationContext("private-token", "u");
   for (const [p] of state.request.mock.calls) {
     expect(p.url.origin).toBe("https://sso.test");
-    expect(p.headers).toMatchObject({
+    expect(p.headers).toEqual({
       authorization: "Bearer private-token",
-      "x-oauth-client-id": "app-test",
     });
     expect(p.headers.cookie).toBeUndefined();
     expect(p.redirect).toBe("manual");
@@ -143,3 +141,9 @@ it("fails closed without leaking upstream details when SSO is unreachable", asyn
   ).rejects.toMatchObject({ status: 503, message: "organization_unavailable" });
   expect(state.save).not.toHaveBeenCalled();
 });
+
+vi.mock("@/services/platform-service", () => ({
+  resolvePlatformOrigin: async (endpoint: string) => ({
+    commerce: "https://commerce.test",
+  } as Record<string, string>)[endpoint],
+}));

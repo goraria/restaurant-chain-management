@@ -18,7 +18,7 @@ import {
 } from "@gorth-com/primitive/default/select";
 import { useRestaurant } from "@/providers/restaurant";
 import { BranchSelector } from "@/features/workspace/console";
-import { RecordForm } from "@/components/restaurant/record-form";
+import { RecordForm } from "@/components/form/restaurant-record";
 import {
   useRestaurantQuery,
   useRestaurantMutation,

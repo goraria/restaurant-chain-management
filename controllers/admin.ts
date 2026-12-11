@@ -1,8 +1,7 @@
 import { rawListResourceManagement as listAdminResourceServices } from "@/services/management"
 import { parameter,delegatedToken } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListAdminResource(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListAdminResource(context: Event) {
   try {
     return context.json(
       await listAdminResourceServices(

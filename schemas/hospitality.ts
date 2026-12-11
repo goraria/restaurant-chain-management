@@ -1,4 +1,5 @@
 import { z } from "@gorth-com/structure/cores/zod";
+import { menuLayoutSchema, menuTemplateSchema } from "@/schemas/menu-collection";
 const uuid = z.uuid(),
   name = z.string().trim().min(1).max(200),
   text = z.string().max(10000),
@@ -114,6 +115,8 @@ export const menuInput = z
     endsAt: z.iso.datetime().nullable().default(null),
     active: z.boolean().default(false),
     productIds: z.array(uuid).max(200),
+    template: menuTemplateSchema.optional(),
+    layout: menuLayoutSchema.optional(),
   })
   .strict()
   .refine(

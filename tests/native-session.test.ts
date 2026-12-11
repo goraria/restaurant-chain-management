@@ -19,7 +19,7 @@ vi.mock("@/lib/auth/config", () => ({
 }))
 vi.mock("@/utils/environment", () => ({
   oauthCookiePrefix: "gorth",
-  oauthAudience: "http://localhost:3036",
+  appUrl: "http://localhost:3036",
 }))
 vi.mock("@/lib/auth/server", () => ({
   authServer: {

@@ -69,30 +69,30 @@ Không giữ các alias Express số nhiều hoặc /api. Frontend mới gọi e
 
 | Nhóm legacy/server/routes | Endpoint hiện tại / service sở hữu |
 | --- | --- |
-| auth, user | Native /auth và /restaurant/user/me; hồ sơ/bảo mật tập trung SSO |
-| organization, restaurant | /commerce/merchant, /merchant/:id/store, /member; bàn tại /restaurant/operation/table |
-| category, menu, marketplace | /restaurant/catalog/*; quản trị /commerce/merchant/:id/{product,variant,category,attribute}; /restaurant/menu-collection |
+| auth, user | Native /auth và /internal/user/me; hồ sơ/bảo mật tập trung SSO |
+| organization, restaurant | /commerce/merchant, /merchant/:id/store, /member; bàn tại /internal/operation/table |
+| category, menu, marketplace | /internal/catalog/*; quản trị /commerce/merchant/:id/{product,variant,category,attribute}; /internal/menu-collection |
 | inventory, warehouse | /commerce/merchant/:id/{warehouse,inventory}; inventory/adjust, inventory/transfer, inventory/movement |
 | supply, purchase | /commerce/merchant/:id/procurement/{supplier,purchase}; POST supplier/purchase; PATCH purchase/:id |
-| order, delivery | /restaurant/{cart,quote,checkout,order,address}; /commerce/order/:id/{fulfillment,return,cancel}, /commerce/{fulfillment,return}/:id |
+| order, delivery | /internal/{cart,quote,checkout,order,address}; /commerce/order/:id/{fulfillment,return,cancel}, /commerce/{fulfillment,return}/:id |
 | payment, wallet | /payment/intent, /payment/:id/query, /payment/:id/refund; provider webhook thuộc Payment |
 | finance, promotion | /commerce/merchant/:id/{tax,promotion,summary,cost}; totals do Commerce tính, không CRUD order tax từ browser |
 | feedback | /resource/target/restaurant/review; bookmark/reaction/report giữ API Resource |
 | notification | /notification/feed, /count, /read, /archive, /preference, /endpoint |
-| analytics, search | /commerce/merchant/:id/summary; /restaurant/report/{staff,recipe/:id}; /insight/*, /discovery/* |
+| analytics, search | /commerce/merchant/:id/summary; /internal/report/{staff,recipe/:id}; /insight/*, /discovery/* |
 | upload | /media/bucket, /media/upload, /media/upload/:id/complete; browser PUT URL ký sẵn |
 
 Hai đường review Resource mới giải quyết xung đột với /resource/review/:id; những route cũ vẫn giữ nguyên.
 
 Endpoint ứng dụng:
-- /restaurant/workspace/{recipe,schedule,attendance,seating,task,menu,content}: GET list/detail, POST tạo, PUT sửa có version, DELETE có version (seating dùng close).
-- /restaurant/workspace/seating/:id/order và /close.
-- /restaurant/table/availability, /restaurant/booking, PATCH /restaurant/booking/:id.
-- /restaurant/operation/:resource/page và /:resource/:id; các lệnh kitchen có state machine.
-- /restaurant/content và /restaurant/menu-collection chỉ trả dữ liệu đã xuất bản.
+- /internal/workspace/{recipe,schedule,attendance,seating,task,menu,content}: GET list/detail, POST tạo, PUT sửa có version, DELETE có version (seating dùng close).
+- /internal/workspace/seating/:id/order và /close.
+- /internal/table/availability, /internal/booking, PATCH /internal/booking/:id.
+- /internal/operation/:resource/page và /:resource/:id; các lệnh kitchen có state machine.
+- /internal/content và /internal/menu-collection chỉ trả dữ liệu đã xuất bản.
 - /internal/storage/credential là machine endpoint, tách khỏi user API.
 
-Các namespace API có Next Route Handler cụ thể để không bị route trang /restaurant/[id] bắt nhầm. /payment là trang, nên API dùng catchall bắt buộc path, với /payment/feed ánh xạ upstream /payment. /notification/feed tương tự.
+Các route nội bộ dùng `/internal/<domain>` và các proxy dịch vụ dùng `/external/<service>`. Trang `/restaurant/[id]` và các trang thanh toán giữ URL riêng.
 
 ## Cấu hình cần có khi chạy thật
 

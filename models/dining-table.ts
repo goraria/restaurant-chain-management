@@ -1,14 +1,18 @@
 import "server-only";
-import { sql, eq } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { getDatabase } from "@/database";
 import {
   diningTables,
   reservations,
   kitchenTickets,
   kitchenEvents,
+  diningSessions,
 } from "@/database/schema";
 import { rawRequireActiveUserByExternalUserId as localUser } from "@/models/user"
-import { rawCheckRestaurantStaff as staff } from "@/services/merchant-access"
+import {
+  rawCheckMerchantPermission,
+  rawCheckRestaurantStaff as staff,
+} from "@/services/merchant-access";
 import { rawCommerceRequest } from "@/services/commerce-client";
 import { RestaurantError } from "@/lib/restaurant-error";
 import type { CommerceOrderRecord } from "@/utils/commerce-types";
@@ -28,7 +32,7 @@ export async function rawListTables(
   return getDatabase()
     .select()
     .from(diningTables)
-    .where(sql`merchant_id=${merchantId}::uuid AND store_id=${storeId}::uuid`)
+    .where(and(eq(diningTables.merchantId, merchantId), eq(diningTables.storeId, storeId)))
     .orderBy(diningTables.name);
 }
 export async function rawCreateTable(
@@ -69,9 +73,12 @@ export async function rawReserveTable(
     const overlapping = await tx
       .select({ id: reservations.id })
       .from(reservations)
-      .where(
-        sql`table_id=${p.tableId}::uuid AND status IN('confirmed','seated') AND starts_at<${p.endsAt}::timestamptz AND ends_at>${p.startsAt}::timestamptz`,
-      )
+      .where(and(
+        eq(reservations.tableId, p.tableId),
+        inArray(reservations.status, ["confirmed", "seated"]),
+        lt(reservations.startsAt, sql`${p.endsAt}::timestamptz`),
+        gt(reservations.endsAt, sql`${p.startsAt}::timestamptz`),
+      ))
       .limit(1);
     if (overlapping.length)
       throw new RestaurantError("reservation_overlap", 409);
@@ -98,9 +105,7 @@ export async function rawListReservations(
     .select({ reservation: reservations })
     .from(reservations)
     .innerJoin(diningTables, eq(diningTables.id, reservations.tableId))
-    .where(
-      sql`${diningTables.merchantId}=${merchantId}::uuid AND ${diningTables.storeId}=${storeId}::uuid`,
-    )
+    .where(and(eq(diningTables.merchantId, merchantId), eq(diningTables.storeId, storeId)))
     .orderBy(reservations.startsAt)
     .limit(100);
 }
@@ -166,7 +171,7 @@ export async function rawListKitchen(
   return getDatabase()
     .select()
     .from(kitchenTickets)
-    .where(sql`merchant_id=${merchantId}::uuid AND store_id=${storeId}::uuid`)
+    .where(and(eq(kitchenTickets.merchantId, merchantId), eq(kitchenTickets.storeId, storeId)))
     .orderBy(kitchenTickets.createdAt)
     .limit(100);
 }
@@ -211,5 +216,31 @@ export async function rawTransitionKitchen(
       .insert(kitchenEvents)
       .values({ ticketId: id, actorId: u.id, status: p.status });
     return next;
+  });
+}
+export async function rawUpdateDiningTableStatuses(
+  token: string,
+  ids: string[],
+  active: 0 | 1,
+) {
+  const uniqueIds = [...new Set(ids)];
+  return getDatabase().transaction(async (tx) => {
+    const rows = await tx.select({ id: diningTables.id, merchant_id: diningTables.merchantId, store_id: diningTables.storeId })
+      .from(diningTables).where(inArray(diningTables.id, uniqueIds)).orderBy(asc(diningTables.id)).for("update");
+    if (rows.length !== uniqueIds.length) throw new RestaurantError("table_not_found", 404);
+    const scopes = new Map(rows.map((row) => [String(row.store_id), String(row.merchant_id)]));
+    for (const [storeId, merchantId] of scopes)
+      await rawCheckMerchantPermission(token, merchantId, [], storeId);
+    if (!active) {
+      const inUse = await tx.select({ id: diningSessions.id }).from(diningSessions)
+        .where(and(inArray(diningSessions.tableId, uniqueIds), eq(diningSessions.status, "open")))
+        .unionAll(tx.select({ id: reservations.id }).from(reservations)
+          .where(and(inArray(reservations.tableId, uniqueIds), inArray(reservations.status, ["confirmed", "seated"]))))
+        .limit(1);
+      if (inUse.length) throw new RestaurantError("table_in_use", 409);
+    }
+    const changed = await tx.update(diningTables).set({ active, version: sql`${diningTables.version} + 1` })
+      .where(and(inArray(diningTables.id, uniqueIds), ne(diningTables.active, active))).returning({ id: diningTables.id });
+    return { updated: changed.length };
   });
 }

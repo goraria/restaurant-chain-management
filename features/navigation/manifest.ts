@@ -117,103 +117,103 @@ export const restaurantPages:RestaurantPageSpec[]=[
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/[id]/page.tsx",
-    "path": "/administrator/organization/[id]",
+    "path": "/admin/organization/[id]",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "show"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/chain/create/page.tsx",
-    "path": "/administrator/organization/chain/create",
+    "path": "/admin/organization/chain/create",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "create"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/chain/edit/[id]/page.tsx",
-    "path": "/administrator/organization/chain/edit/[id]",
+    "path": "/admin/organization/chain/edit/[id]",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "edit"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/chain/page.tsx",
-    "path": "/administrator/organization/chain",
+    "path": "/admin/organization/chain",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "list"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/create/page.tsx",
-    "path": "/administrator/organization/create",
+    "path": "/admin/organization/create",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "create"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/edit/[id]/page.tsx",
-    "path": "/administrator/organization/edit/[id]",
+    "path": "/admin/organization/edit/[id]",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "edit"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/membership/create/page.tsx",
-    "path": "/administrator/organization/membership/create",
+    "path": "/admin/organization/membership/create",
     "feature": "workspace",
     "entity": "member",
     "mode": "create"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/membership/edit/[id]/page.tsx",
-    "path": "/administrator/organization/membership/edit/[id]",
+    "path": "/admin/organization/membership/edit/[id]",
     "feature": "workspace",
     "entity": "member",
     "mode": "edit"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/membership/page.tsx",
-    "path": "/administrator/organization/membership",
+    "path": "/admin/organization/membership",
     "feature": "workspace",
     "entity": "member",
     "mode": "list"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/organization/page.tsx",
-    "path": "/administrator/organization",
+    "path": "/admin/organization",
     "feature": "workspace",
     "entity": "merchant",
     "mode": "list"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/page.tsx",
-    "path": "/administrator",
+    "path": "/admin",
     "feature": "summary"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/restaurant/create/page.tsx",
-    "path": "/administrator/restaurant/create",
+    "path": "/admin/restaurant/create",
     "feature": "workspace",
     "entity": "store",
     "mode": "create"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/restaurant/edit/[id]/page.tsx",
-    "path": "/administrator/restaurant/edit/[id]",
+    "path": "/admin/restaurant/edit/[id]",
     "feature": "workspace",
     "entity": "store",
     "mode": "edit"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/restaurant/page.tsx",
-    "path": "/administrator/restaurant",
+    "path": "/admin/restaurant",
     "feature": "workspace",
     "entity": "store",
     "mode": "list"
   },
   {
     "source": "legacy/client/app/(dashboard)/administrator/user/page.tsx",
-    "path": "/administrator/user",
+    "path": "/admin/user",
     "feature": "workspace",
     "entity": "member",
     "mode": "list"
@@ -245,7 +245,7 @@ export const restaurantPages:RestaurantPageSpec[]=[
   },
   {
     "source": "legacy/client/app/(dashboard)/dashboard/page.tsx",
-    "path": "/dashboard",
+    "path": "/restaurant-dashboard",
     "feature": "summary"
   },
   {
@@ -612,17 +612,17 @@ export const restaurantPages:RestaurantPageSpec[]=[
   },
   {
     "source": "legacy/client/app/(dashboard)/setting/information/[[...information]]/page.tsx",
-    "path": "/setting/information/[[...information]]",
+    "path": "/settings/information/[[...information]]",
     "feature": "profile"
   },
   {
     "source": "legacy/client/app/(dashboard)/setting/page.tsx",
-    "path": "/setting",
+    "path": "/settings",
     "feature": "profile"
   },
   {
     "source": "legacy/client/app/(dashboard)/setting/privacy/page.tsx",
-    "path": "/setting/privacy",
+    "path": "/settings/privacy",
     "feature": "profile"
   },
   {
@@ -1060,36 +1060,6 @@ export const restaurantPages:RestaurantPageSpec[]=[
     "feature": "workspace",
     "entity": "supplier",
     "mode": "edit"
-  },
-  {
-    "source": "legacy/client/app/(misc)/coming-soon/page.tsx",
-    "path": "/coming-soon",
-    "feature": "directory"
-  },
-  {
-    "source": "legacy/client/app/(misc)/directing/page.tsx",
-    "path": "/directing",
-    "feature": "summary"
-  },
-  {
-    "source": "legacy/client/app/(misc)/error/page.tsx",
-    "path": "/error",
-    "feature": "error"
-  },
-  {
-    "source": "legacy/client/app/(misc)/loading/page.tsx",
-    "path": "/loading",
-    "feature": "loading"
-  },
-  {
-    "source": "legacy/client/app/(misc)/not-authorized/page.tsx",
-    "path": "/not-authorized",
-    "feature": "denied"
-  },
-  {
-    "source": "legacy/client/app/(misc)/under-maintenance/page.tsx",
-    "path": "/under-maintenance",
-    "feature": "maintenance"
   },
   {
     "source": "legacy/client/app/(protected)/message/[id]/page.tsx",

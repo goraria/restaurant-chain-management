@@ -2,11 +2,10 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getDatabase } from "@/database";
 import { userTable } from "@/database/auth";
-import { fetcher } from "@/utils/fetcher";
+import { resolvePlatformOrigin } from "@/services/platform-service";
+import { requester } from "@gorth-com/structure/utils/requester";
 import {
   authUrl,
-  oauthClientId,
-  oauthCommerceAudience,
   isProduction,
 } from "@/utils/environment";
 import { RestaurantError } from "@/lib/restaurant-error";
@@ -21,8 +20,10 @@ export async function rawOrganizationRequest<T = unknown>(
   operation: string,
   input: unknown = {},
   method: "GET" | "POST" = "GET",
+  commerceOrigin?: string,
 ): Promise<T> {
-  if (!authUrl || !oauthCommerceAudience || !oauthClientId)
+  const audience = commerceOrigin ?? await resolvePlatformOrigin("commerce");
+  if (!authUrl || !audience)
     throw new RestaurantError("organization_not_configured", 503);
   let base: URL;
   try {
@@ -54,19 +55,17 @@ export async function rawOrganizationRequest<T = unknown>(
     ))
       if (value !== undefined && value !== null)
         url.searchParams.set(key, String(value));
-  const response = await fetcher<{ data?: T; error?: string }>({
+  const response = await requester<{ data?: T; error?: string }>({
     url,
     method,
     headers: {
       authorization: "Bearer " + token,
-      "x-oauth-resource": oauthCommerceAudience,
-      "x-oauth-client-id": oauthClientId,
     },
     ...(method === "POST" ? { body: input } : {}),
     timeout: 10000,
     cache: "no-store",
     redirect: "manual",
-    validateStatus: () => true,
+    acceptStatus: () => true,
   }).catch(() => {
     throw new RestaurantError("organization_unavailable", 503);
   });
@@ -83,14 +82,16 @@ export async function rawGetOrganizationAuthority(
   token: string,
   subject?: string,
 ) {
+  const audience = await resolvePlatformOrigin("commerce");
+  if (!audience) throw new RestaurantError("organization_not_configured", 503);
   const result = commerceAuthorizationInput.parse(
-    await rawOrganizationRequest(token, "authorization"),
+    await rawOrganizationRequest(token, "authorization", {}, "GET", audience),
   );
   if (
-    result.audience !== oauthCommerceAudience ||
+    result.audience !== audience ||
     (subject && result.subject !== subject) ||
     result.authorization_details.some(
-      (g) => !g.locations.includes(oauthCommerceAudience),
+      (g) => !g.locations.includes(audience),
     )
   )
     throw new RestaurantError("invalid_organization_authority", 403);

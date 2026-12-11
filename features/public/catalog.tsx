@@ -1,8 +1,14 @@
 "use client";
 import { useState } from "react";
+import { cn } from "@gorth-com/primitive/cores/cn";
+
 import Link from "next/link";
 import { Button } from "@gorth-com/primitive/custom/button";
 import { Input } from "@gorth-com/primitive/default/input";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@gorth-com/primitive/default/toggle-group";
 import {
   Card,
   CardContent,
@@ -27,13 +33,15 @@ import {
 import type { ProductSummary } from "@/utils/restaurant-types";
 import { EmptyState } from "@/components/restaurant/empty-state";
 import { mediaUrl } from "@/utils/restaurant";
+import { menuAppearance } from "@/utils/renderer";
+
 export function RestaurantGallery() {
   const [page, setPage] = useState(0),
     q = useRestaurantQuery<{
       data: ProductSummary[];
       pagination: { total: number; hasMore: boolean };
     }>(
-      "/restaurant/catalog/product",
+      "/internal/catalog/product",
       { limit: 24, offset: page * 24 },
       { public: true, raw: true },
     );
@@ -171,16 +179,14 @@ export function MenuCatalog({ store }: { store?: string }) {
     [page, setPage] = useState(0),
     [category, setCategory] = useState(""),
     [collection, setCollection] = useState("");
-  const menus = useRestaurantQuery<Array<{ id: string; name: string }>>(
-    "/restaurant/menu-collection",
-    { store },
-    { public: true },
-  );
+  const menus = useRestaurantQuery<
+    Array<{ id: string; name: string; template: string; layout: string }>
+  >("/internal/menu-collection", { store }, { public: true });
   const result = useRestaurantQuery<{
     data: ProductSummary[];
     pagination: { total: number; hasMore: boolean };
   }>(
-    "/restaurant/catalog/product",
+    "/internal/catalog/product",
     {
       query: q,
       category: category || undefined,
@@ -192,8 +198,12 @@ export function MenuCatalog({ store }: { store?: string }) {
     { public: true, raw: true },
   );
   const catalog = useCatalogQuery(undefined);
+  const design = menus.data?.find((menu) => menu.id === collection);
+  const appearance = menuAppearance(design?.template, design?.layout);
   return (
-    <section className="space-y-6">
+    <section
+      className={cn("flex w-full flex-col gap-6", appearance.templateClass)}
+    >
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Thực đơn</h1>
         <p className="mt-2 text-muted-foreground">
@@ -210,28 +220,49 @@ export function MenuCatalog({ store }: { store?: string }) {
             setPage(0);
           }}
         />
-        <Button
-          variant={category ? "outline" : "default"}
-          onClick={() => {
-            setCategory("");
-            setPage(0);
-          }}
-        >
-          Tất cả
-        </Button>
-        {catalog.data?.categories.map((c) => (
+        {design?.layout !== "categoryTabs" && (
           <Button
-            key={c.id}
-            variant={category === c.slug ? "default" : "outline"}
+            variant={category ? "outline" : "default"}
             onClick={() => {
-              setCategory(c.slug);
+              setCategory("");
               setPage(0);
             }}
           >
-            {c.name}
+            Tất cả
           </Button>
-        ))}
+        )}
+        {design?.layout !== "categoryTabs" &&
+          catalog.data?.categories.map((c) => (
+            <Button
+              key={c.id}
+              variant={category === c.slug ? "default" : "outline"}
+              onClick={() => {
+                setCategory(c.slug);
+                setPage(0);
+              }}
+            >
+              {c.name}
+            </Button>
+          ))}
       </div>
+      {design?.layout === "categoryTabs" && (
+        <ToggleGroup
+          aria-label="Lọc theo danh mục"
+          className="w-full flex-wrap"
+          value={[category || "all"]}
+          onValueChange={([value]) => {
+            setCategory(value && value !== "all" ? value : "");
+            setPage(0);
+          }}
+        >
+          <ToggleGroupItem value="all">Tất cả</ToggleGroupItem>
+          {catalog.data?.categories.map((item) => (
+            <ToggleGroupItem value={item.slug} key={item.id}>
+              {item.name}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
       {menus.data?.length ? (
         <div className="flex flex-wrap gap-2">
           <Button
@@ -262,7 +293,7 @@ export function MenuCatalog({ store }: { store?: string }) {
       ) : result.error ? (
         <p role="alert">Không thể tải thực đơn: {result.error.message}</p>
       ) : result.data?.data.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className={cn("grid gap-5", appearance.gridClass)}>
           {result.data.data.map((p) => (
             <ProductCard key={p.listingVariantId} product={p} />
           ))}

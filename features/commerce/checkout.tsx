@@ -1,6 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { CheckoutAddressForm } from "@/components/form/checkout-address";
+import type { CheckoutAddressFormValues } from "@/schemas/checkout-address-form";
+
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, MapPin, Plus } from "@gorth-com/primitive/cores/lucide";
 import { Button } from "@gorth-com/primitive/custom/button";
@@ -10,8 +13,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@gorth-com/primitive/default/card";
-import { Input } from "@gorth-com/primitive/default/input";
-import { Label } from "@gorth-com/primitive/default/label";
 import { Textarea } from "@gorth-com/primitive/default/textarea";
 import {
   Select,
@@ -22,7 +23,7 @@ import {
   SelectValue,
 } from "@gorth-com/primitive/custom/select";
 
-import { StripePayment } from "@/features/payment/stripe-payment";
+import { StripePayment } from "@/components/form/stripe-payment";
 import { useAuth } from "@/hooks/use-auth";
 import type { PaymentProvider } from "@/utils/payment-types";
 import { addressLine, formatPrice, formatMinorPrice } from "@/utils/restaurant";
@@ -64,21 +65,19 @@ export function CheckoutView() {
     addresses.data?.find((entry) => entry.isDefaultShipping)?.id ??
     addresses.data?.[0]?.id;
 
-  async function saveAddress(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  async function saveAddress(form: CheckoutAddressFormValues) {
     try {
       const created = await createAddress({
         label: "Home",
-        recipientName: String(form.get("recipientName") ?? ""),
-        phone: String(form.get("phone") ?? ""),
-        line1: String(form.get("line1") ?? ""),
+        recipientName: form.recipientName,
+        phone: form.phone,
+        line1: form.line1,
         line2: null,
-        ward: String(form.get("ward") ?? "") || null,
-        district: String(form.get("district") ?? "") || null,
-        province: String(form.get("province") ?? "") || null,
+        ward: form.ward || null,
+        district: form.district || null,
+        province: form.province || null,
         postalCode: null,
-        countryCode: String(form.get("countryCode") ?? "VN"),
+        countryCode: form.countryCode,
         isDefaultShipping: true,
         isDefaultBilling: true,
       }).unwrap();
@@ -216,31 +215,7 @@ export function CheckoutView() {
                 </button>
               ))}
               {showForm || !addresses.data?.length ? (
-                <form
-                  onSubmit={saveAddress}
-                  className="grid gap-4 rounded-xl border border-dashed p-4 sm:grid-cols-2"
-                >
-                  <Field label="Recipient" name="recipientName" />
-                  <Field label="Phone" name="phone" />
-                  <div className="sm:col-span-2">
-                    <Field label="Address line" name="line1" />
-                  </div>
-                  <Field label="Ward" name="ward" required={false} />
-                  <Field label="District" name="district" required={false} />
-                  <Field label="Province" name="province" required={false} />
-                  <Field
-                    label="Country code"
-                    name="countryCode"
-                    defaultValue="VN"
-                  />
-                  <Button
-                    type="submit"
-                    disabled={createState.isLoading}
-                    className="sm:col-span-2"
-                  >
-                    {createState.isLoading ? "Saving…" : "Save address"}
-                  </Button>
-                </form>
+                <CheckoutAddressForm pending={createState.isLoading} onSave={saveAddress} />
               ) : null}
             </CardContent>
           </Card>
@@ -336,29 +311,5 @@ export function CheckoutView() {
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function Field({
-  label,
-  name,
-  defaultValue,
-  required = true,
-}: {
-  label: string;
-  name: string;
-  defaultValue?: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="grid gap-1.5">
-      <Label htmlFor={name}>{label}</Label>
-      <Input
-        id={name}
-        name={name}
-        defaultValue={defaultValue}
-        required={required}
-      />
-    </label>
   );
 }

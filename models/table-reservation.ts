@@ -1,7 +1,7 @@
 import "server-only";
-import { sql, eq } from "drizzle-orm";
+import { and, asc, desc, eq, getColumns, gt, gte, inArray, lt, ne, notExists, sql } from "drizzle-orm";
 import { getDatabase } from "@/database";
-import { reservations, diningTables } from "@/database/schema";
+import { reservations, diningTables, diningSessions, restaurantContents } from "@/database/schema";
 import { rawRequireActiveUserByExternalUserId } from "@/models/user"
 import { rawCheckMerchantPermission, rawCheckPublicRestaurantStore } from "@/services/merchant-access"
 import { rawCommerceRequest } from "@/services/commerce-client";
@@ -17,9 +17,13 @@ export async function rawTableAvailability(
   p: z.infer<typeof availabilityInput>,
 ) {
   await rawCheckPublicRestaurantStore(p.storeId);
-  return getDatabase().execute(
-    sql`SELECT t.id,t.name,t.seats FROM dining_table t WHERE store_id=${p.storeId}::uuid AND active=1 AND seats>=${p.guests} AND NOT EXISTS(SELECT 1 FROM table_reservation r WHERE r.table_id=t.id AND r.status IN('confirmed','seated') AND r.starts_at<${p.endsAt}::timestamptz AND r.ends_at>${p.startsAt}::timestamptz) AND NOT EXISTS(SELECT 1 FROM dining_session s WHERE s.table_id=t.id AND s.status='open') ORDER BY t.seats,t.name LIMIT 100`,
-  );
+  const db = getDatabase();
+  return db.select({ id: diningTables.id, name: diningTables.name, seats: diningTables.seats }).from(diningTables)
+    .where(and(eq(diningTables.storeId, p.storeId), eq(diningTables.active, 1), gte(diningTables.seats, p.guests),
+      notExists(db.select({ id: reservations.id }).from(reservations).where(and(eq(reservations.tableId, diningTables.id),
+        inArray(reservations.status, ["confirmed", "seated"]), lt(reservations.startsAt, new Date(p.endsAt)), gt(reservations.endsAt, new Date(p.startsAt))))),
+      notExists(db.select({ id: diningSessions.id }).from(diningSessions).where(and(eq(diningSessions.tableId, diningTables.id), eq(diningSessions.status, "open")))),
+    )).orderBy(asc(diningTables.seats), asc(diningTables.name)).limit(100);
 }
 export async function rawCreateBooking(
   subject: string,
@@ -41,13 +45,13 @@ export async function rawCreateBooking(
       throw new RestaurantError("store_not_found", 404);
     if (p.guests > table.seats)
       throw new RestaurantError("table_capacity_exceeded", 422);
-    const seated = await tx.execute(
-      sql`SELECT id FROM dining_session WHERE table_id=${p.tableId}::uuid AND status='open' LIMIT 1`,
-    );
+    const seated = await tx.select({ id: diningSessions.id }).from(diningSessions)
+      .where(and(eq(diningSessions.tableId, p.tableId), eq(diningSessions.status, "open"))).limit(1);
     if (seated.length) throw new RestaurantError("table_in_use", 409);
-    const overlap = await tx.execute(
-      sql`SELECT id FROM table_reservation WHERE table_id=${p.tableId}::uuid AND status IN('confirmed','seated') AND starts_at<${p.endsAt}::timestamptz AND ends_at>${p.startsAt}::timestamptz LIMIT 1`,
-    );
+    const overlap = await tx.select({ id: reservations.id }).from(reservations).where(and(
+      eq(reservations.tableId, p.tableId), inArray(reservations.status, ["confirmed", "seated"]),
+      lt(reservations.startsAt, new Date(p.endsAt)), gt(reservations.endsAt, new Date(p.startsAt)),
+    )).limit(1);
     if (overlap.length) throw new RestaurantError("reservation_overlap", 409);
     return (
       await tx
@@ -79,7 +83,7 @@ export async function rawListBooking(subject: string) {
     .from(reservations)
     .innerJoin(diningTables, eq(diningTables.id, reservations.tableId))
     .where(eq(reservations.userId, user.id))
-    .orderBy(sql`${reservations.startsAt} DESC`)
+    .orderBy(desc(reservations.startsAt))
     .limit(100);
 }
 export async function rawUpdateBooking(
@@ -91,26 +95,18 @@ export async function rawUpdateBooking(
   const user = await rawRequireActiveUserByExternalUserId(subject);
   return getDatabase().transaction(async (tx) => {
     const row = (
-      await tx.execute(
-        sql`SELECT r.*,t.merchant_id FROM table_reservation r JOIN dining_table t ON t.id=r.table_id WHERE r.id=${id}::uuid FOR UPDATE OF r`,
-      )
+      await tx.select({ ...getColumns(reservations), merchant_id: diningTables.merchantId })
+        .from(reservations).innerJoin(diningTables, eq(diningTables.id, reservations.tableId))
+        .where(eq(reservations.id, id)).for("update", { of: reservations })
     )[0];
     if (!row) throw new RestaurantError("not_found", 404);
-    if (row.user_id !== user.id || p.status !== "cancelled")
+    if (row.userId !== user.id || p.status !== "cancelled")
       await rawCheckMerchantPermission(token, String(row.merchant_id), [
         "fulfillment",
       ]);
     if (row.version !== p.version)
       throw new RestaurantError("version_conflict", 409);
-    const transitions: Record<string, string[]> = {
-      confirmed: ["cancelled", "seated", "no_show"],
-      seated: ["completed"],
-      cancelled: [],
-      completed: [],
-      no_show: [],
-    };
-    if (!transitions[String(row.status)]?.includes(p.status))
-      throw new RestaurantError("invalid_reservation_transition", 409);
+    assertReservationTransition(String(row.status), p.status);
     return (
       await tx
         .update(reservations)
@@ -120,6 +116,39 @@ export async function rawUpdateBooking(
     )[0];
   });
 }
+
+function assertReservationTransition(from: string, to: string) {
+  const transitions: Record<string, string[]> = {
+    confirmed: ["cancelled", "seated", "no_show"],
+    seated: ["completed"],
+  };
+  if (!transitions[from]?.includes(to))
+    throw new RestaurantError("invalid_reservation_transition", 409);
+}
+
+export async function rawUpdateReservationStatuses(
+  token: string,
+  ids: string[],
+  status: z.infer<typeof bookingStateInput>["status"],
+) {
+  const uniqueIds = [...new Set(ids)];
+  return getDatabase().transaction(async (tx) => {
+    const rows = await tx.select({ id: reservations.id, status: reservations.status,
+      merchant_id: diningTables.merchantId, store_id: diningTables.storeId,
+    }).from(reservations).innerJoin(diningTables, eq(diningTables.id, reservations.tableId))
+      .where(inArray(reservations.id, uniqueIds)).orderBy(asc(reservations.id)).for("update", { of: reservations });
+    if (rows.length !== uniqueIds.length) throw new RestaurantError("not_found", 404);
+    const scopes = new Map(rows.map((row) => [String(row.store_id), String(row.merchant_id)]));
+    for (const [storeId, merchantId] of scopes)
+      await rawCheckMerchantPermission(token, merchantId, ["fulfillment"], storeId);
+    for (const row of rows)
+      if (row.status !== status) assertReservationTransition(String(row.status), status);
+    const changed = await tx.update(reservations).set({ status, version: sql`${reservations.version} + 1` })
+      .where(and(inArray(reservations.id, uniqueIds), ne(reservations.status, status))).returning({ id: reservations.id });
+    return { updated: changed.length };
+  });
+}
+
 export async function rawUpdateDiningTable(
   token: string,
   id: string,
@@ -136,9 +165,11 @@ export async function rawUpdateDiningTable(
     if (t.version !== p.version)
       throw new RestaurantError("version_conflict", 409);
     if (!p.active) {
-      const open = await tx.execute(
-        sql`SELECT id FROM dining_session WHERE table_id=${id}::uuid AND status='open' UNION ALL SELECT id FROM table_reservation WHERE table_id=${id}::uuid AND status IN('confirmed','seated') LIMIT 1`,
-      );
+      const open = await tx.select({ id: diningSessions.id }).from(diningSessions)
+        .where(and(eq(diningSessions.tableId, id), eq(diningSessions.status, "open")))
+        .unionAll(tx.select({ id: reservations.id }).from(reservations)
+          .where(and(eq(reservations.tableId, id), inArray(reservations.status, ["confirmed", "seated"]))))
+        .limit(1);
       if (open.length) throw new RestaurantError("table_in_use", 409);
     }
     return (
@@ -152,9 +183,10 @@ export async function rawUpdateDiningTable(
 }
 export async function rawPublicContent(storeId?: string) {
   if (storeId) await rawCheckPublicRestaurantStore(storeId);
-  const rows = await getDatabase().execute(
-    sql`SELECT id,store_id AS "storeId",title,body,kind,created_at AS "createdAt" FROM restaurant_content WHERE published ${storeId ? sql`AND store_id=${storeId}::uuid` : sql``} ORDER BY created_at DESC,id LIMIT 100`,
-  );
+  const rows = await getDatabase().select({ id: restaurantContents.id, storeId: restaurantContents.storeId,
+    title: restaurantContents.title, body: restaurantContents.body, kind: restaurantContents.kind, createdAt: restaurantContents.createdAt,
+  }).from(restaurantContents).where(and(eq(restaurantContents.published, true), storeId ? eq(restaurantContents.storeId, storeId) : undefined))
+    .orderBy(desc(restaurantContents.createdAt), asc(restaurantContents.id)).limit(100);
   if (!rows.length) return [];
   const stores = await rawCommerceRequest<Array<{ id: string }>>(
     "/storefront/store",

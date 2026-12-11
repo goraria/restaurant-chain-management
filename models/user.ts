@@ -4,7 +4,7 @@ import { getDatabase } from "@/database"
 import { RestaurantError } from "@/lib/restaurant-error"
 import { userTable } from "@/database/schema"
 import { authUserSchema } from "@/schemas/user"
-import { formatLocalUser } from "@/utils/formatter"
+import { formatLocalUser } from "@gorth-com/structure/utils/formatter"
 
 export async function rawGetUserByExternalId(externalUserId: string) {
   try {

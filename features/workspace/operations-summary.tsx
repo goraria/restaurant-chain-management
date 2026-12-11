@@ -23,7 +23,7 @@ export function OperationsSummary({
     };
   const url =
     section === "staff"
-      ? "/restaurant/workspace/schedule"
+      ? "/internal/workspace/schedule"
       : section === "supplier"
         ? "/commerce/merchant/" + c.merchantId + "/procurement/purchase"
         : "/commerce/merchant/" + c.merchantId + "/inventory";

@@ -3,11 +3,11 @@ import { createAccountQueryService } from "@/utils/account-query"
 
 
 import {
-  createMutationService,
-  createQueryService,
+  createMutation,
+  createQuery,
   defineMutation,
   defineQuery,
-} from "@/utils/caller"
+} from "@/utils/fetcher"
 import type {
   Address,
   AddressInput,
@@ -27,10 +27,10 @@ export const cartKey = ["restaurant", "cart"] as const
 export const addressKey = ["restaurant", "address"] as const
 export const orderKey = ["restaurant", "order"] as const
 
-export const useCatalogQuery = createQueryService(
+export const useCatalogQuery = createQuery(
   defineQuery<CatalogHome, undefined>({
     queryKey: catalogKey,
-    query: { url: "/internal/restaurant/catalog", method: "GET", auth: false },
+    query: { url: "/internal/catalog", method: "GET", auth: false },
     queryOptions: { staleTime: 60_000 },
   })
 )
@@ -58,26 +58,26 @@ export interface ProductPage {
   }
 }
 
-export const useProductListQuery = createQueryService(
+export const useProductListQuery = createQuery(
   defineQuery<ProductSummary[], ProductQuery>({
     queryKey: (input) => [...catalogKey, "product", input] as const,
     query: (input) => ({
-      url: "/internal/restaurant/catalog/product",
+      url: "/internal/catalog/product",
       method: "GET",
-      params: input,
+      query: input,
       auth: false,
     }),
     queryOptions: { staleTime: 30_000 },
   })
 )
 
-export const useStoreProductQuery = createQueryService(
+export const useStoreProductQuery = createQuery(
   defineQuery<ProductPage, ProductQuery>({
     queryKey: (input) => [...catalogKey, "store-product", input] as const,
     query: (input) => ({
-      url: "/internal/restaurant/catalog/product",
+      url: "/internal/catalog/product",
       method: "GET",
-      params: { ...input, limit: 24 },
+      query: { ...input, limit: 24 },
       auth: false,
       unwrapData: false,
     }),
@@ -85,11 +85,11 @@ export const useStoreProductQuery = createQueryService(
   })
 )
 
-export const useProductQuery = createQueryService(
+export const useProductQuery = createQuery(
   defineQuery<ProductDetail, string>({
     queryKey: (slug) => [...catalogKey, "product", slug] as const,
     query: (slug) => ({
-      url: `/internal/restaurant/catalog/product/${encodeURIComponent(slug)}`,
+      url: `/internal/catalog/product/${encodeURIComponent(slug)}`,
       method: "GET",
       auth: false,
     }),
@@ -97,7 +97,7 @@ export const useProductQuery = createQueryService(
   })
 )
 
-export const useCategoryQuery = createQueryService(
+export const useCategoryQuery = createQuery(
   defineQuery<
     {
       category: CategorySummary
@@ -108,7 +108,7 @@ export const useCategoryQuery = createQueryService(
   >({
     queryKey: (slug) => [...catalogKey, "category", slug] as const,
     query: (slug) => ({
-      url: `/internal/restaurant/catalog/category/${encodeURIComponent(slug)}`,
+      url: `/internal/catalog/category/${encodeURIComponent(slug)}`,
       method: "GET",
       auth: false,
     }),
@@ -116,11 +116,11 @@ export const useCategoryQuery = createQueryService(
   })
 )
 
-export const useStoreQuery = createQueryService(
+export const useStoreQuery = createQuery(
   defineQuery<StoreDetail, string>({
     queryKey: (slug) => [...catalogKey, "store", slug] as const,
     query: (slug) => ({
-      url: `/internal/restaurant/catalog/store/${encodeURIComponent(slug)}`,
+      url: `/internal/catalog/store/${encodeURIComponent(slug)}`,
       method: "GET",
       auth: false,
     }),
@@ -128,10 +128,10 @@ export const useStoreQuery = createQueryService(
   })
 )
 
-export const useStoreListQuery = createQueryService(
+export const useStoreListQuery = createQuery(
   defineQuery<StoreSummary[], undefined>({
     queryKey: [...catalogKey, "store"] as const,
-    query: { url: "/internal/restaurant/catalog/store", method: "GET", auth: false },
+    query: { url: "/internal/catalog/store", method: "GET", auth: false },
     queryOptions: { staleTime: 60_000 },
   })
 )
@@ -139,15 +139,15 @@ export const useStoreListQuery = createQueryService(
 export const useCartQuery = createAccountQueryService(
   defineQuery<Cart, boolean>({
     queryKey: cartKey,
-    query: { url: "/internal/restaurant/cart", method: "GET" },
+    query: { url: "/internal/cart", method: "GET" },
     queryOptions: (enabled) => ({ enabled, staleTime: 10_000, retry: false }),
   })
 )
 
-export const useAddCartItemMutation = createMutationService(
+export const useAddCartItemMutation = createMutation(
   defineMutation<Cart, { listingVariantId: string;storeId:string; quantity: number }>({
     query: (body) => ({
-      url: "/internal/restaurant/cart/item",
+      url: "/internal/cart/item",
       method: "POST",
       body,
       toast: { success: "Added to cart", error: (error) => error.message },
@@ -156,10 +156,10 @@ export const useAddCartItemMutation = createMutationService(
   })
 )
 
-export const useUpdateCartItemMutation = createMutationService(
+export const useUpdateCartItemMutation = createMutation(
   defineMutation<Cart, { id: string; quantity: number }>({
     query: ({ id, quantity }) => ({
-      url: `/internal/restaurant/cart/item/${id}`,
+      url: `/internal/cart/item/${id}`,
       method: "PATCH",
       body: { quantity },
       toast: { error: (error) => error.message },
@@ -168,10 +168,10 @@ export const useUpdateCartItemMutation = createMutationService(
   })
 )
 
-export const useRemoveCartItemMutation = createMutationService(
+export const useRemoveCartItemMutation = createMutation(
   defineMutation<Cart, string>({
     query: (id) => ({
-      url: `/internal/restaurant/cart/item/${id}`,
+      url: `/internal/cart/item/${id}`,
       method: "DELETE",
       toast: { success: "Removed from cart", error: (error) => error.message },
     }),
@@ -182,15 +182,15 @@ export const useRemoveCartItemMutation = createMutationService(
 export const useAddressQuery = createAccountQueryService(
   defineQuery<Address[], boolean>({
     queryKey: addressKey,
-    query: { url: "/internal/restaurant/address", method: "GET" },
+    query: { url: "/internal/address", method: "GET" },
     queryOptions: (enabled) => ({ enabled, retry: false }),
   })
 )
 
-export const useCreateAddressMutation = createMutationService(
+export const useCreateAddressMutation = createMutation(
   defineMutation<Address, AddressInput>({
     query: (body) => ({
-      url: "/internal/restaurant/address",
+      url: "/internal/address",
       method: "POST",
       body,
       toast: { success: "Address saved", error: (error) => error.message },
@@ -199,13 +199,13 @@ export const useCreateAddressMutation = createMutationService(
   })
 )
 
-export const useCheckoutMutation = createMutationService(
+export const useCheckoutMutation = createMutation(
   defineMutation<
     OrderSummary,
     { shippingAddressId: string|null;delivery?:"delivery"|"pickup"; expectedTotalMinor:number;version:number;idempotencyKey:string; note?: string }
   >({
     query: (body) => ({
-      url: "/internal/restaurant/checkout",
+      url: "/internal/checkout",
       method: "POST",
       body,
       toast: { success: "Order placed", error: (error) => error.message },
@@ -217,7 +217,7 @@ export const useCheckoutMutation = createMutationService(
 export const useOrderListQuery = createAccountQueryService(
   defineQuery<OrderSummary[], boolean>({
     queryKey: orderKey,
-    query: { url: "/internal/restaurant/order", method: "GET" },
+    query: { url: "/internal/order", method: "GET" },
     queryOptions: (enabled) => ({ enabled, retry: false }),
   })
 )
@@ -225,7 +225,7 @@ export const useOrderListQuery = createAccountQueryService(
 export const useOrderQuery = createAccountQueryService(
   defineQuery<OrderDetail, { id: string; enabled: boolean }>({
     queryKey: ({ id }) => [...orderKey, id] as const,
-    query: ({ id }) => ({ url: `/internal/restaurant/order/${id}`, method: "GET" }),
+    query: ({ id }) => ({ url: `/internal/order/${id}`, method: "GET" }),
     queryOptions: ({ id, enabled }) => ({
       enabled: enabled && Boolean(id),
       retry: false,
@@ -234,10 +234,10 @@ export const useOrderQuery = createAccountQueryService(
   })
 )
 
-export const useCancelOrderMutation = createMutationService(
+export const useCancelOrderMutation = createMutation(
   defineMutation<OrderDetail, { id: string; reason: string;version:number }>({
     query: ({ id, version,reason }) => ({
-      url: `/internal/restaurant/order/${id}/cancel`,
+      url: `/internal/order/${id}/cancel`,
       method: "POST",
       body: { version,reason },
       toast: { success: "Order cancelled", error: (error) => error.message },
@@ -245,5 +245,5 @@ export const useCancelOrderMutation = createMutationService(
     invalidates: (_data, { id }) => [orderKey, [...orderKey, id]],
   })
 )
-export const useQuoteMutation=createMutationService(defineMutation<{totalMinor:number;currency:string;version:number},{shippingAddressId:string|null;delivery?:"delivery"|"pickup"}>({query:body=>({url:"/internal/restaurant/quote",method:"POST",body})}))
+export const useQuoteMutation=createMutation(defineMutation<{totalMinor:number;currency:string;version:number},{shippingAddressId:string|null;delivery?:"delivery"|"pickup"}>({query:body=>({url:"/internal/quote",method:"POST",body})}))
 

@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import { z } from "@gorth-com/structure/cores/zod";
 import { operationResource, operationPage } from "@/schemas/operation-query";
 import {
@@ -6,8 +5,8 @@ import {
   rawGetOperation as getOperationServices,
 } from "@/services/operation-query";
 import { delegatedToken, parameter } from "@/utils/controller";
-import type { ApiEnv } from "@/utils/interface";
-export async function actListOperationPage(c: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface";
+export async function actListOperationPage(c: Event) {
   return c.json(
     await listOperationPageServices(
       await delegatedToken(c),
@@ -16,7 +15,7 @@ export async function actListOperationPage(c: Context<ApiEnv>) {
     ),
   );
 }
-export async function actGetOperation(c: Context<ApiEnv>) {
+export async function actGetOperation(c: Event) {
   return c.json({
     data: await getOperationServices(
       await delegatedToken(c),

@@ -1,9 +1,9 @@
 "use client";
+
+import { OrganizationActionForm } from "@/components/form/organization-action";
 import { useState, type ComponentProps } from "react";
 import { DataTable } from "@gorth-com/primitive/custom/data-table";
 import { Button } from "@gorth-com/primitive/custom/button";
-import { Input } from "@gorth-com/primitive/default/input";
-import { Label } from "@gorth-com/primitive/default/label";
 import {
   Card,
   CardHeader,
@@ -18,13 +18,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@gorth-com/primitive/default/dialog";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@gorth-com/primitive/default/select";
 import { OrganizationContextSelector } from "@/components/organization/context-selector";
 import {
   useOrganizationContext,
@@ -546,70 +539,24 @@ export function OrganizationWorkspace({
             </DialogDescription>
           </DialogHeader>
           {form && (
-            <form
+            <OrganizationActionForm
               key={form.operation + JSON.stringify(form.fixed)}
-              className="space-y-4"
-              onSubmit={async (e) => {
-                e.preventDefault();
+              fields={form.fields}
+              error={error}
+              pending={mutation.isPending}
+              onSubmit={async (fields) => {
                 setError("");
-                const fields = Object.fromEntries(
-                  new FormData(e.currentTarget),
-                );
                 const body = ["team-update", "update"].includes(form.operation)
                   ? { ...form.fixed, data: fields }
                   : { ...form.fixed, ...fields };
                 try {
-                  await mutation.mutateAsync({
-                    operation: form.operation,
-                    body,
-                  });
+                  await mutation.mutateAsync({ operation: form.operation, body });
                   setForm(null);
                 } catch (error) {
-                  setError(
-                    error instanceof Error ? error.message : "Request failed",
-                  );
+                  setError(error instanceof Error ? error.message : "Request failed");
                 }
               }}
-            >
-              {form.fields.map((field) => (
-                <div key={field.key} className="space-y-2">
-                  <Label htmlFor={"org-" + field.key}>{field.label}</Label>
-                  {field.options ? (
-                    <Select
-                      name={field.key}
-                      defaultValue={field.initial ?? field.options[0]?.value}
-                    >
-                      <SelectTrigger id={"org-" + field.key}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {field.options.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>
-                            {o.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      id={"org-" + field.key}
-                      name={field.key}
-                      type={field.type ?? "text"}
-                      defaultValue={field.initial}
-                      required
-                    />
-                  )}
-                </div>
-              ))}
-              {error && (
-                <p role="alert" className="text-destructive">
-                  {error}
-                </p>
-              )}
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Saving…" : "Confirm"}
-              </Button>
-            </form>
+            />
           )}
         </DialogContent>
       </Dialog>

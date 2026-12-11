@@ -29,7 +29,7 @@ import {
   useQueryPaymentMutation,
   useCreatePaymentMutation,
 } from "@/queries/payment";
-import { StripePayment } from "@/features/payment/stripe-payment";
+import { StripePayment } from "@/components/form/stripe-payment";
 
 export function OrderDetailView({ id }: { id: string }) {
   const auth = useAuth();

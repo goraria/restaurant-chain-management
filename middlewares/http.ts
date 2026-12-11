@@ -5,12 +5,12 @@ import { methodNotAllowed } from "hono/method-not-allowed";
 import { configureHono } from "@gorth-com/principle/configs/hono";
 import { ZodError } from "@gorth-com/structure/cores/zod";
 import { appUrl, isProduction, rateLimitEnabled } from "@/utils/environment";
-import { createDatabaseRateLimitStore } from "@/lib/rate-limit/database-store";
+import { createDatabaseRateLimitStore } from "@/models/rate-limit";
 
 import { RestaurantError } from "@/lib/restaurant-error";
 import { getDatabaseError } from "@/utils/controller";
 
-import type { ApiEnv } from "@/utils/interface";
+import type { Binding } from "@/modules/utils/interface";
 import type { MiddlewareHandler, ErrorHandler, NotFoundHandler } from "hono";
 import { every } from "hono/combine";
 
@@ -42,11 +42,11 @@ configureHono(policies, {
   compress: false,
   etag: false,
 });
-const noStore: MiddlewareHandler<ApiEnv> = async (context, next) => {
+const noStore: MiddlewareHandler<Binding> = async (context, next) => {
   await next();
   context.header("Cache-Control", "no-store");
 };
-export const http: MiddlewareHandler<ApiEnv> = every(
+export const http: MiddlewareHandler<Binding> = every(
   ...policies.routes.map((route) => route.handler),
   noStore,
 );

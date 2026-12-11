@@ -12,7 +12,7 @@ import { useRestaurant } from "@/providers/restaurant";
 import { BranchSelector } from "@/features/workspace/console";
 import { useRestaurantQuery } from "@/queries/workspace";
 import { formatMinorPrice } from "@/utils/restaurant";
-interface Summary {
+export interface Summary {
   currency: string;
   orders: number;
   customers: number;

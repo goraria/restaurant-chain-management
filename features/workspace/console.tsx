@@ -5,13 +5,6 @@ import { DataTable } from "@gorth-com/primitive/custom/data-table";
 import { Button } from "@gorth-com/primitive/custom/button";
 import { Input } from "@gorth-com/primitive/default/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@gorth-com/primitive/default/select";
-import {
   Card,
   CardContent,
   CardHeader,
@@ -35,12 +28,16 @@ import {
   type DomainRow,
 } from "@/queries/workspace";
 import { entities, entityListUrl } from "@/features/workspace/entity";
-import { RecordForm } from "@/components/restaurant/record-form";
+import { RecordForm } from "@/components/form/restaurant-record";
 import { formatDomainRow } from "@/utils/formatter";
 import { listPath } from "@/utils/form-values";
 import { OrderOperations } from "@/features/workspace/order-operations";
 import { ProductImageEditor } from "@/features/workspace/image-editor";
 import { RecipeCost } from "@/features/workspace/report";
+
+import { MenuDesignPreview } from "@/features/workspace/menu-design-preview";
+import { menuDesignFields } from "@/utils/renderer";
+
 export function BranchSelector() {
   return <OrganizationContextSelector />;
 }
@@ -61,10 +58,14 @@ export function WorkspaceConsole({
   entityKey,
   mode = "list",
   id,
+  menuDesign = false,
+  inventoryAudit = false,
 }: {
   entityKey: string;
   mode?: "list" | "create" | "edit" | "show";
   id?: string;
+  menuDesign?: boolean;
+  inventoryAudit?: boolean;
 }) {
   const e = entities[entityKey],
     context = useRestaurant(),
@@ -103,6 +104,7 @@ export function WorkspaceConsole({
           ...(["order", "customer", "fulfillment", "return"].includes(entityKey)
             ? { merchantId: context.merchantId }
             : {}),
+          ...(inventoryAudit ? { storeId: context.storeId } : {}),
         };
   const query = useRestaurantQuery<unknown>(
     entityListUrl(entityKey, context.merchantId),
@@ -110,7 +112,7 @@ export function WorkspaceConsole({
     {
       enabled:
         entityKey === "merchant" ||
-        (!!context.merchantId &&
+        (!!context.merchantId && (!inventoryAudit || !!context.storeId) &&
           (!local || entityKey === "recipe" || !!context.storeId)),
       raw: true,
     },
@@ -139,9 +141,9 @@ export function WorkspaceConsole({
   const selectedId = id ?? record?.id;
   const detailUrl = selectedId
     ? e.source === "hospitality"
-      ? "/restaurant/workspace/" + e.resource + "/" + selectedId
+      ? "/internal/workspace/" + e.resource + "/" + selectedId
       : e.source === "operation"
-        ? "/restaurant/operation/" + e.resource + "/" + selectedId
+        ? "/internal/operation/" + e.resource + "/" + selectedId
         : entityKey === "order"
           ? "/commerce/order/" + selectedId
           : e.source === "commerce" &&
@@ -200,14 +202,14 @@ export function WorkspaceConsole({
           (v) => v.value,
         );
       url =
-        "/restaurant/workspace/" +
+        "/internal/workspace/" +
         e.resource +
         (editing ? "/" + selected!.id : "");
       method = editing ? "PUT" : "POST";
       body = { data: body, ...(editing ? { version: selected!.version } : {}) };
     } else if (e.source === "operation") {
       url =
-        "/restaurant/operation/" +
+        "/internal/operation/" +
         e.resource +
         (editing ? "/" + selected!.id : "");
       method = editing ? "PATCH" : "POST";
@@ -377,6 +379,16 @@ export function WorkspaceConsole({
       ],
       [e],
     );
+  const auditColumns: ComponentProps<typeof DataTable<DomainRow>>["columns"] = [
+    { accessorKey: "createdAt", header: "Thời gian", cell: ({ row }) => row.original.createdAt ? new Date(String(row.original.createdAt)).toLocaleString("vi-VN") : "—" },
+    { accessorKey: "warehouseId", header: "Mã kho" },
+    { accessorKey: "variantId", header: "Mã biến thể" },
+    { accessorKey: "quantity", header: "Nhập / xuất", cell: ({ row }) => {
+      const quantity = Number(row.original.quantity);
+      return quantity > 0 ? "+" + quantity : String(quantity);
+    } },
+    { accessorKey: "reason", header: "Lý do" },
+  ];
   if (!e) return <p role="alert">Không tìm thấy module.</p>;
   const initial: DomainRow = { ...selected };
 
@@ -386,7 +398,9 @@ export function WorkspaceConsole({
   return (
     <section className="space-y-6">
       <BranchSelector />
-      {!context.merchantId && entityKey !== "merchant" ? (
+      {inventoryAudit && !context.storeId ? (
+        <p>Chọn chi nhánh để xem nhật ký kho.</p>
+      ) : !context.merchantId && entityKey !== "merchant" ? (
         <Card>
           <CardHeader>
             <CardTitle>Chưa có đơn vị kinh doanh</CardTitle>
@@ -404,10 +418,10 @@ export function WorkspaceConsole({
           )}
           <DataTable
             nav={{
-              name: e.title,
-              description: "Dữ liệu từ hệ thống quản lý nhà hàng",
+              name: inventoryAudit ? "Nhật ký kiểm kê kho" : menuDesign ? "Thiết kế thực đơn" : e.title,
+              description: inventoryAudit ? "Các lần nhập, xuất và điều chỉnh tồn kho tại chi nhánh." : "Dữ liệu từ hệ thống quản lý nhà hàng",
             }}
-            columns={columns}
+            columns={inventoryAudit ? auditColumns : columns}
             data={rows}
             rowCount={data.total}
             pagination={pagination}
@@ -424,7 +438,7 @@ export function WorkspaceConsole({
             }}
             onReload={() => void query.refetch()}
             onCreate={
-              e.create
+              e.create && !inventoryAudit
                 ? () => {
                     if (entityKey === "product") {
                       router.push("/manager/menu/item/create");
@@ -472,10 +486,17 @@ export function WorkspaceConsole({
                     String(selected?.id ?? "new") +
                     String(selected?.version ?? "")
                   }
-                  fields={e.fields}
+                  fields={
+                    menuDesign ? [...e.fields, ...menuDesignFields] : e.fields
+                  }
                   initial={initial}
                   pending={mutation.isPending}
                   onSubmit={save}
+                  preview={
+                    menuDesign
+                      ? (values) => <MenuDesignPreview values={values} />
+                      : undefined
+                  }
                 />
               ) : (
                 <dl className="grid gap-3">
@@ -556,7 +577,7 @@ function RecordActions({
           )[String(row.status)]?.map((s) =>
             action(
               s,
-              "/restaurant/operation/kitchen/" + row.id,
+              "/internal/operation/kitchen/" + row.id,
               { version: row.version, status: s },
               "PATCH",
             ),
@@ -570,7 +591,7 @@ function RecordActions({
           )[String(row.status)]?.map((s) =>
             action(
               s,
-              "/restaurant/booking/" + row.id,
+              "/internal/booking/" + row.id,
               { version: row.version, status: s },
               "PATCH",
             ),
@@ -584,18 +605,18 @@ function RecordActions({
             />
             {action(
               "Gắn đơn",
-              "/restaurant/workspace/seating/" + row.id + "/order",
+              "/internal/workspace/seating/" + row.id + "/order",
               { commerceOrderId: orderId },
             )}
             {action(
               "Đóng bàn",
-              "/restaurant/workspace/seating/" + row.id + "/close",
+              "/internal/workspace/seating/" + row.id + "/close",
               { version: row.version },
             )}
           </>
         )}
         {key === "table" &&
-          action("Mở phiên bàn", "/restaurant/workspace/seating", {
+          action("Mở phiên bàn", "/internal/workspace/seating", {
             data: { tableId: row.id },
           })}
         {key === "recipe" && <RecipeCost id={String(row.id)} />}
@@ -654,7 +675,7 @@ function RecordActions({
           key !== "seating" &&
           action(
             "Xóa",
-            "/restaurant/workspace/" + key + "/" + row.id,
+            "/internal/workspace/" + key + "/" + row.id,
             { version: row.version },
             "DELETE",
           )}

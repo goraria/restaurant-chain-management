@@ -1,6 +1,7 @@
 import "server-only";
-import { fetcher } from "@/utils/fetcher";
-import { oauthCommerceAudience, isProduction } from "@/utils/environment";
+import { resolvePlatformOrigin } from "@/services/platform-service";
+import { requester } from "@gorth-com/structure/utils/requester";
+import { isProduction } from "@/utils/environment";
 import { RestaurantError } from "@/lib/restaurant-error";
 export async function rawCommerceRequest<T = unknown>(
   path: string,
@@ -12,9 +13,10 @@ export async function rawCommerceRequest<T = unknown>(
     raw?: boolean;
   } = {},
 ): Promise<T> {
-  if (!oauthCommerceAudience)
+  const commerceOrigin = await resolvePlatformOrigin("commerce");
+  if (!commerceOrigin)
     throw new RestaurantError("commerce_not_configured", 503);
-  const base = new URL(oauthCommerceAudience);
+  const base = new URL(commerceOrigin);
   if (
     base.username ||
     base.password ||
@@ -32,7 +34,7 @@ export async function rawCommerceRequest<T = unknown>(
     for (const [k, v] of Object.entries(options.query))
       if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   try {
-    const response = await fetcher<unknown>({
+    const response = await requester<unknown>({
       url,
       method: options.method ?? "GET",
       headers: options.token
@@ -41,7 +43,7 @@ export async function rawCommerceRequest<T = unknown>(
       body: options.body,
       cache: "no-store",
       redirect: "manual",
-      validateStatus: () => true,
+      acceptStatus: () => true,
     });
     const body = response.data as { data?: T; error?: string };
     if (response.status < 200 || response.status >= 300)

@@ -4,9 +4,8 @@ import {
   rawListSellerProduct as listSellerProductServices,
 } from "@/services/seller"
 import { delegatedToken } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actGetSellerContext(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actGetSellerContext(context: Event) {
   try {
     return context.json(
       { data: await getSellerContextServices(await delegatedToken(context)) },
@@ -16,7 +15,7 @@ export async function actGetSellerContext(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actListSellerProduct(context: Context<ApiEnv>) {
+export async function actListSellerProduct(context: Event) {
   try {
     return context.json(
       await listSellerProductServices(
@@ -29,7 +28,7 @@ export async function actListSellerProduct(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateSellerProduct(context: Context<ApiEnv>) {
+export async function actCreateSellerProduct(context: Event) {
   try {
     return context.json(
       {

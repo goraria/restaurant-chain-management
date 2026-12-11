@@ -8,7 +8,7 @@ vi.mock("@/hooks/use-auth", () => ({
     account: fixture.subject ? { id: fixture.subject } : null,
   }),
 }))
-vi.mock("@/utils/caller", () => ({ useCallerQuery: fixture.query }))
+vi.mock("@/utils/fetcher", () => ({ useFetcherQuery: fixture.query }))
 import { createAccountQueryService } from "@/utils/account-query"
 const usePrivateQuery = createAccountQueryService<
   { ok: true },
@@ -44,7 +44,7 @@ it("disables private reads immediately when Better Auth observes logout", () => 
   const options = fixture.query.mock.calls[0][0].queryOptions
   expect(options.enabled({})).toBe(false)
 })
-it("preserves the caller's disabled query policy", () => {
+it("preserves the fetcher's disabled query policy", () => {
   usePrivateQuery({ id: "order", enabled: false })
   expect(fixture.query.mock.calls[0][0].queryOptions.enabled({})).toBe(false)
 })

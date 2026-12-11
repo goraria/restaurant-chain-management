@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono"
-import type { ApiEnv } from "@/utils/interface"
-export function requireRestaurantAdmin(): MiddlewareHandler<ApiEnv> {
+import type { Binding } from "@/modules/utils/interface"
+export function requireRestaurantAdmin(): MiddlewareHandler<Binding> {
   return async (context, next) => {
     const auth = context.get("auth")
     if (!auth) return context.json({ error: "unauthorized" }, 401)

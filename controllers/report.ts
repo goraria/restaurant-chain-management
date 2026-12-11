@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import { z } from "@gorth-com/structure/cores/zod";
 import { staffReportQuery } from "@/schemas/report";
 import {
@@ -6,8 +5,8 @@ import {
   rawRecipeCost as recipeCostServices,
 } from "@/services/report";
 import { delegatedToken, parameter } from "@/utils/controller";
-import type { ApiEnv } from "@/utils/interface";
-export async function actStaffReport(c: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface";
+export async function actStaffReport(c: Event) {
   return c.json(
     await staffReportServices(
       await delegatedToken(c),
@@ -15,7 +14,7 @@ export async function actStaffReport(c: Context<ApiEnv>) {
     ),
   );
 }
-export async function actRecipeCost(c: Context<ApiEnv>) {
+export async function actRecipeCost(c: Event) {
   return c.json({
     data: await recipeCostServices(
       await delegatedToken(c),

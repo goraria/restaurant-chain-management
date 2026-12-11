@@ -1,14 +1,14 @@
 "use client"
+import type { FetcherQueryDefinition } from "@gorth-com/primitive/utils/interface";
 import { useAuth } from "@/hooks/use-auth"
 import {
-  useCallerQuery,
-  type CallerQueryServiceDefinition,
-} from "@/utils/caller"
+  useFetcherQuery,
+} from "@/utils/fetcher"
 
 // Public catalog queries keep their shared keys. Private records must not be
 // reused when Better Auth observes an account switch in another browser tab.
 export function createAccountQueryService<TData, TArg>(
-  definition: CallerQueryServiceDefinition<TData, TArg>
+  definition: FetcherQueryDefinition<TData, TArg>
 ) {
   return function useAccountQuery(arg: TArg) {
     const subject = useAuth().account?.id
@@ -25,7 +25,7 @@ export function createAccountQueryService<TData, TArg>(
         ? definition.queryOptions(arg)
         : definition.queryOptions
     const enabled = options?.enabled
-    return useCallerQuery<TData>({
+    return useFetcherQuery<TData>({
       ...request,
       queryKey: [...key, subject],
       queryOptions: {

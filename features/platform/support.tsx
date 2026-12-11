@@ -8,7 +8,7 @@ import {
 } from "@gorth-com/primitive/default/card";
 import { Button } from "@gorth-com/primitive/custom/button";
 import { chatUrl } from "@/utils/environment";
-export function SupportView() {
+export function SupportView({ conversationId }: { conversationId?: string }) {
   let href = "";
   try {
     const u = new URL(chatUrl);
@@ -19,7 +19,9 @@ export function SupportView() {
         (u.protocol === "http:" &&
           ["localhost", "127.0.0.1"].includes(u.hostname)))
     ) {
-      u.pathname = "/chat";
+      u.pathname = conversationId
+        ? "/chat/" + encodeURIComponent(conversationId)
+        : "/chat";
       u.search = "";
       u.hash = "";
       href = u.href;

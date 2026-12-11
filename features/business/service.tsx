@@ -207,7 +207,7 @@ function ServicePanel({ domain }: { domain: keyof typeof domains }) {
             key={key}
             variant={domain === key ? "default" : "outline"}
             nativeButton={false}
-            render={<Link href={"/administrator/service/" + key} />}
+            render={<Link href={"/admin/service/legacy/" + key} />}
           >
             {value.name}
           </Button>

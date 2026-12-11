@@ -11,7 +11,7 @@ export function StaffReport() {
     [search, setSearch] = useState(""),
     [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
   const q = useRestaurantQuery<{ data: DomainRow[]; total: number }>(
-    "/restaurant/report/staff",
+    "/internal/report/staff",
     {
       merchantId: c.merchantId,
       storeId: c.storeId,
@@ -69,7 +69,7 @@ export function RecipeCost({ id }: { id: string }) {
         costMinor: number | null;
         reason?: string;
       }>;
-    }>("/restaurant/report/recipe/" + id, {}, { enabled });
+    }>("/internal/report/recipe/" + id, {}, { enabled });
   return (
     <section className="space-y-3">
       <Button variant="outline" onClick={() => setEnabled(true)}>

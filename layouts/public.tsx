@@ -3,7 +3,11 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Header } from "@gorth-com/primitive/layouts/header";
+import { Footer } from "@gorth-com/primitive/layouts/footer";
+import { authNavigation, tertiary } from "@/utils/settings-navigation";
+import { NavUser } from "@gorth-com/primitive/dashboard/nav-user";
 import { Button } from "@gorth-com/primitive/custom/button";
+import { SidebarProvider } from "@gorth-com/primitive/custom/sidebar";
 import {
   UtensilsCrossed,
   Store,
@@ -12,7 +16,7 @@ import {
   ShoppingBasket,
 } from "@gorth-com/primitive/cores/lucide";
 import { useAuth } from "@/hooks/use-auth";
-import { appGlobal } from "@/utils/constant";
+import { appGlobal, footerNavigation } from "@/utils/constant";
 import { RestaurantCopyright } from "@/layouts/copyright";
 export function RestaurantPublicLayout({ children }: { children: ReactNode }) {
   const auth = useAuth();
@@ -21,30 +25,23 @@ export function RestaurantPublicLayout({ children }: { children: ReactNode }) {
     email: auth.account?.email ?? "",
     avatar: auth.account?.image ?? "",
   };
+  const accountNav = { main: tertiary, secondary: authNavigation };
   return (
     <div className="flex min-h-svh flex-col">
       <Header
         mode="navbar"
         nav={{
-          main: [
+          ...accountNav,
+          navigation: [
             { title: "Thực đơn", url: "/menu", icon: UtensilsCrossed },
             { title: "Nhà hàng", url: "/restaurant", icon: Store },
             { title: "Đặt bàn", url: "/booking", icon: CalendarDays },
             { title: "Bài viết", url: "/blog", icon: BookOpen },
           ],
-          secondary: auth.authenticated
-            ? [
-                {
-                  title: "Quản lý tổ chức",
-                  url: "/administrator/organization",
-                  icon: Store,
-                },
-              ]
-            : [],
         }}
         auth={auth}
         user={user}
-        left={
+        bottom={
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/logo/restaurant.svg"
@@ -57,20 +54,42 @@ export function RestaurantPublicLayout({ children }: { children: ReactNode }) {
           </Link>
         }
         right={
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link href="/cart" />}
-          >
-            <ShoppingBasket />
-            Giỏ hàng
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/cart" />}
+            >
+              <ShoppingBasket />
+              Giỏ hàng
+            </Button>
+            <SidebarProvider className="contents">
+              <NavUser
+                user={user}
+                auth={auth}
+                type="navbar"
+                side="bottom"
+                align="end"
+                size="icon"
+                nav={accountNav}
+              />
+            </SidebarProvider>
+          </div>
         }
       />
-      <main className="container mx-auto w-full flex-1 space-y-8 p-4 py-8 sm:p-6">
+      <main className="container mx-auto w-full min-w-0 flex-1 p-6">
         {children}
       </main>
-      <RestaurantCopyright />
+      <Footer
+        nav={{ main: footerNavigation, secondary: [] }}
+        top={
+          <Link href="/" className="flex items-center gap-3">
+            <Image src="/logo/restaurant.svg" alt="" width={96} height={96} className="size-24 shrink-0 object-contain" />
+            <span className="text-2xl font-bold tracking-tight">{appGlobal.name}</span>
+          </Link>
+        }
+        bottom={<RestaurantCopyright />}
+      />
     </div>
   );
 }

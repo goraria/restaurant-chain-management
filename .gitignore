@@ -15,6 +15,7 @@ node_modules
 **/.vscode
 **/.cursor
 **/legacy
+!app/(dashboard)/admin/service/legacy/
 
 # Build Outputs
 .next/

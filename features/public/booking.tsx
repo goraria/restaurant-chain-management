@@ -1,10 +1,8 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@gorth-com/primitive/custom/button";
-import { Input } from "@gorth-com/primitive/default/input";
-import { Label } from "@gorth-com/primitive/default/label";
 import {
   Select,
   SelectContent,
@@ -21,6 +19,7 @@ import {
 } from "@gorth-com/primitive/default/card";
 import { useStoreListQuery } from "@/queries/restaurant";
 import { useRestaurantQuery, useRestaurantMutation } from "@/queries/workspace";
+import { BookingAvailabilityForm } from "@/components/form/booking-availability";
 import { useAuth } from "@/hooks/use-auth";
 interface Booking {
   id: string;
@@ -36,35 +35,16 @@ export function BookingView() {
     params = useSearchParams(),
     stores = useStoreListQuery(undefined),
     mutation = useRestaurantMutation();
-  const [store, setStore] = useState(params.get("store") ?? ""),
-    [start, setStart] = useState(""),
-    [end, setEnd] = useState(""),
-    [guests, setGuests] = useState(2),
-    [table, setTable] = useState(""),
+  const [table, setTable] = useState(""),
     [criteria, setCriteria] = useState<Record<string, unknown> | null>(null),
     [done, setDone] = useState(false),
     [error, setError] = useState("");
   const availability = useRestaurantQuery<
     Array<{ id: string; name: string; seats: number }>
-  >("/restaurant/table/availability", criteria ?? {}, {
+  >("/internal/table/availability", criteria ?? {}, {
     public: true,
     enabled: !!criteria,
   });
-  function search(e: FormEvent) {
-    e.preventDefault();
-    setTable("");
-    setError("");
-    if (!store || !start || !end || Date.parse(end) <= Date.parse(start)) {
-      setError("Chọn chi nhánh và khoảng thời gian hợp lệ.");
-      return;
-    }
-    setCriteria({
-      storeId: store,
-      startsAt: new Date(start).toISOString(),
-      endsAt: new Date(end).toISOString(),
-      guests,
-    });
-  }
   async function book() {
     if (!auth.authenticated) {
       await auth.login("/booking");
@@ -72,7 +52,7 @@ export function BookingView() {
     }
     try {
       await mutation.mutateAsync({
-        url: "/restaurant/booking",
+        url: "/internal/booking",
         body: {
           tableId: table,
           startsAt: criteria!.startsAt,
@@ -97,70 +77,16 @@ export function BookingView() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <form onSubmit={search} className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>Chi nhánh</Label>
-              <Select
-                value={store}
-                onValueChange={(v) => {
-                  setStore(v ?? "");
-                  setCriteria(null);
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Chọn chi nhánh" />
-                </SelectTrigger>
-                <SelectContent>
-                  {stores.data?.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="guests">Số khách</Label>
-              <Input
-                id="guests"
-                type="number"
-                min={1}
-                max={100}
-                value={guests}
-                onChange={(e) => {
-                  setGuests(Number(e.target.value));
-                  setCriteria(null);
-                }}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="booking-start">Bắt đầu</Label>
-              <Input
-                id="booking-start"
-                type="datetime-local"
-                required
-                value={start}
-                onChange={(e) => {
-                  setStart(e.target.value);
-                  setCriteria(null);
-                }}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="booking-end">Kết thúc</Label>
-              <Input
-                id="booking-end"
-                type="datetime-local"
-                required
-                value={end}
-                onChange={(e) => {
-                  setEnd(e.target.value);
-                  setCriteria(null);
-                }}
-              />
-            </div>
-            <Button type="submit">Kiểm tra bàn trống</Button>
-          </form>
+          <BookingAvailabilityForm
+            initialStore={params.get("store") ?? ""}
+            stores={stores.data ?? []}
+            onChange={() => setCriteria(null)}
+            onSubmit={(criteria) => {
+              setTable("");
+              setError("");
+              setCriteria(criteria);
+            }}
+          />
           {criteria && (
             <div className="grid gap-3">
               <Select value={table} onValueChange={(v) => setTable(v ?? "")}>
@@ -214,7 +140,7 @@ export function BookingView() {
   );
 }
 export function MyBookingView() {
-  const q = useRestaurantQuery<Booking[]>("/restaurant/booking"),
+  const q = useRestaurantQuery<Booking[]>("/internal/booking"),
     m = useRestaurantMutation(),
     [confirm, setConfirm] = useState<Booking | null>(null);
   return (
@@ -250,7 +176,7 @@ export function MyBookingView() {
               disabled={m.isPending}
               onClick={async () => {
                 await m.mutateAsync({
-                  url: "/restaurant/booking/" + confirm.id,
+                  url: "/internal/booking/" + confirm.id,
                   method: "PATCH",
                   body: { version: confirm.version, status: "cancelled" },
                 });

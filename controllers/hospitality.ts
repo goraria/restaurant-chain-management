@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import { z } from "@gorth-com/structure/cores/zod";
 import {
   hospitalityResource,
@@ -17,8 +16,8 @@ import {
   rawCloseSeating as closeSeatingServices,
 } from "@/models/dining-session";
 import { delegatedToken, externalUserId, parameter } from "@/utils/controller";
-import type { ApiEnv } from "@/utils/interface";
-export async function actListHospitality(c: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface";
+export async function actListHospitality(c: Event) {
   return c.json(
     await listHospitalityServices(
       await delegatedToken(c),
@@ -27,7 +26,7 @@ export async function actListHospitality(c: Context<ApiEnv>) {
     ),
   );
 }
-export async function actGetHospitality(c: Context<ApiEnv>) {
+export async function actGetHospitality(c: Event) {
   return c.json({
     data: await getHospitalityServices(
       await delegatedToken(c),
@@ -36,7 +35,7 @@ export async function actGetHospitality(c: Context<ApiEnv>) {
     ),
   });
 }
-export async function actSaveHospitality(c: Context<ApiEnv>) {
+export async function actSaveHospitality(c: Event) {
   const p = hospitalityMutation.parse(await c.req.json()),
     resource = hospitalityResource.parse(parameter(c, "resource"));
   return c.json({
@@ -50,7 +49,7 @@ export async function actSaveHospitality(c: Context<ApiEnv>) {
     ),
   });
 }
-export async function actDeleteHospitality(c: Context<ApiEnv>) {
+export async function actDeleteHospitality(c: Event) {
   const p = versionInput.parse(await c.req.json());
   return c.json({
     data: await deleteHospitalityServices(
@@ -61,7 +60,7 @@ export async function actDeleteHospitality(c: Context<ApiEnv>) {
     ),
   });
 }
-export async function actLinkSeatingOrder(c: Context<ApiEnv>) {
+export async function actLinkSeatingOrder(c: Event) {
   const p = seatingOrderInput.parse(await c.req.json());
   return c.json({
     data: await linkSeatingOrderServices(
@@ -72,7 +71,7 @@ export async function actLinkSeatingOrder(c: Context<ApiEnv>) {
     ),
   });
 }
-export async function actCloseSeating(c: Context<ApiEnv>) {
+export async function actCloseSeating(c: Event) {
   const p = versionInput.parse(await c.req.json());
   return c.json({
     data: await closeSeatingServices(

@@ -3,11 +3,11 @@ import { createAccountQueryService } from "@/utils/account-query"
 
 
 import {
-  createMutationService,
-  createQueryService,
+  createMutation,
+  createQuery,
   defineMutation,
   defineQuery,
-} from "@/utils/caller"
+} from "@/utils/fetcher"
 import type {
   BillingCatalog,
   Invoice,
@@ -22,13 +22,13 @@ import type {
 
 export const billingKey = ["billing"] as const
 
-export const useBillingCatalogQuery = createQueryService(
+export const useBillingCatalogQuery = createQuery(
   defineQuery<BillingCatalog, undefined>({
     queryKey: [...billingKey, "catalog"] as const,
     query: {
       url: "/external/billing/catalog",
       method: "GET",
-      params: { application: "restaurant", limit: 100 },
+      query: { application: "restaurant", limit: 100 },
       auth: false,
       unwrapData: false,
     },
@@ -42,14 +42,14 @@ export const useSubscriptionListQuery = createAccountQueryService(
     query: {
       url: "/external/billing/subscription",
       method: "GET",
-      params: { limit: 100 },
+      query: { limit: 100 },
       unwrapData: false,
     },
     queryOptions: (enabled) => ({ enabled, retry: false }),
   })
 )
 
-export const useCreateSubscriptionMutation = createMutationService(
+export const useCreateSubscriptionMutation = createMutation(
   defineMutation<SubscriptionCreateResult, { priceId: string }>({
     query: ({ priceId }) => ({
       url: "/external/billing/subscription",
@@ -64,7 +64,7 @@ export const useCreateSubscriptionMutation = createMutationService(
   })
 )
 
-export const useCreateInvoicePaymentMutation = createMutationService(
+export const useCreateInvoicePaymentMutation = createMutation(
   defineMutation<
     PaymentIntentResult,
     { invoiceId: string; provider: PaymentProvider; returnUrl: string }
@@ -82,7 +82,7 @@ export const useCreateInvoicePaymentMutation = createMutationService(
   })
 )
 
-export const useReconcileInvoiceMutation = createMutationService(
+export const useReconcileInvoiceMutation = createMutation(
   defineMutation<
     { invoice: Invoice; payment: Payment },
     { invoiceId: string; paymentId: string }

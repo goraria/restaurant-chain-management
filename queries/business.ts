@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@gorth-com/primitive/cores/tanstack/query";
-import { caller } from "@/utils/caller";
+import { fetcher } from "@/utils/fetcher";
 import { useAuth } from "@/hooks/use-auth";
 import { useOrganizationContext } from "@/queries/organization";
 export interface BusinessRow {
@@ -13,14 +13,14 @@ export interface BusinessRow {
 }
 export function useBusinessQuery<T>(
   url: string,
-  params: Record<string, unknown> = {},
+  query: Record<string, unknown> = {},
   enabled = true,
   raw = false,
 ) {
   const auth = useAuth();
   return useQuery<T>({
-    queryKey: ["business", auth.account?.id, url, params],
-    queryFn: () => caller({ url, params, auth: true, unwrapData: !raw }),
+    queryKey: ["business", auth.account?.id, url, query],
+    queryFn: () => fetcher({ url, query, auth: true, unwrapData: !raw }),
     enabled: auth.authenticated && enabled,
     retry: false,
     staleTime: 0,
@@ -33,11 +33,11 @@ export function useBusinessMutation() {
       url: string;
       method?: "POST" | "PUT" | "PATCH" | "DELETE";
       body?: unknown;
-    }) => caller({ ...p, method: p.method ?? "POST", auth: true }),
+    }) => fetcher({ ...p, method: p.method ?? "POST", auth: true }),
     onSuccess: async (_data, input) => {
       // Client activity is telemetry, never an authoritative audit trail.
       if (input.url.startsWith("/external/commerce/"))
-        await caller({
+        await fetcher({
           url: "/external/insight/event",
           method: "POST",
           auth: true,

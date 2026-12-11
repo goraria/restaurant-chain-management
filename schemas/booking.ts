@@ -27,3 +27,17 @@ export const tableUpdateInput = z
     active: z.number().int().min(0).max(1),
   })
   .strict();
+
+export const bulkTableStatusInput = z
+  .object({
+    tableIds: z.array(z.uuid()).min(1).max(50),
+    status: z.enum(["available", "maintenance", "outOfOrder"]),
+  })
+  .strict();
+
+export const bulkReservationStatusInput = z
+  .object({
+    reservationIds: z.array(z.uuid()).min(1).max(50),
+    status: z.enum(["cancelled", "seated", "completed", "no_show", "noShow"]),
+  })
+  .strict();

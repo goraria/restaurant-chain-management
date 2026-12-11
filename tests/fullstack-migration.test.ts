@@ -6,7 +6,18 @@ import {restaurantPages,legacySourceHash} from "@/features/navigation/manifest";
 import {entities} from "@/features/workspace/entity";
 import {recipeInput,scheduleInput,attendanceInput,menuInput,bookingInput} from "@/schemas/hospitality";
 const uuid="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-it("preserves all 196 original page paths in their legacy route groups",()=>{expect(restaurantPages).toHaveLength(196);expect(new Set(restaurantPages.map(p=>p.path)).size).toBe(196);for(const p of restaurantPages)expect(existsSync(p.source.replace("legacy/client/","")),p.path).toBe(true);});
+it("maps all 196 legacy pages to their current routes", () => {
+  expect(restaurantPages).toHaveLength(196);
+  expect(new Set(restaurantPages.map((page) => page.path)).size).toBe(196);
+  for (const page of restaurantPages) {
+    const current = page.path === "/settings" || page.path.startsWith("/settings/")
+      ? `app/(settings)${page.path}/page.tsx`
+      : page.path === "/restaurant-dashboard"
+        ? "app/(dashboard)/restaurant-dashboard/page.tsx"
+        : page.source.replace("legacy/client/", "").replace("/administrator/", "/admin/");
+    expect(existsSync(current), page.path).toBe(true);
+  }
+});
 it("connects every workspace page to a real module, including procurement",()=>{for(const p of restaurantPages.filter(p=>p.feature==="workspace"))expect(entities[p.entity!],p.path).toBeDefined();});
 it("keeps the legacy client/server source tree byte-for-byte unchanged",()=>{const files=execFileSync("rg",["--files","legacy/client","legacy/server"],{encoding:"utf8"}).trim().split("\n").filter(p=>/\.(ts|tsx|css|prisma)$/.test(p)).sort();const hash=createHash("sha256");for(const f of files){hash.update(f);hash.update(readFileSync(f));}expect(hash.digest("hex")).toBe(legacySourceHash);});
 it("uses Primitive instead of restoring legacy UI, Redux or Prisma",()=>{const paths=execFileSync("rg",["--files","app","components","features","layouts","providers","models","database","schemas"],{encoding:"utf8"}).trim().split("\n").filter(p=>/\.tsx?$/.test(p));for(const p of paths){const body=readFileSync(p,"utf8");expect(body,p).not.toMatch(/from\s+["'](?:@prisma|react-redux|@reduxjs|@\/state|@\/components\/(?:ui|custom|io|dashboard)\/|[^"']*legacy\/)/);}for(const path of ["components/ui","components/custom","components/io","components/dashboard","components/layout","components/provider"])expect(existsSync(path),path).toBe(false);});

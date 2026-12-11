@@ -2,7 +2,7 @@
 import { createAccountQueryService } from "@/utils/account-query"
 
 
-import { caller, defineQuery } from "@/utils/caller"
+import { fetcher, defineQuery } from "@/utils/fetcher"
 
 export interface MediaBucket {
   id: string
@@ -47,7 +47,7 @@ export async function uploadProductImage(
     throw new Error("Image exceeds the media bucket size limit")
   }
 
-  const initialized = await caller<MediaUploadResponse>({
+  const initialized = await fetcher<MediaUploadResponse>({
     url: "/external/media/upload",
     method: "POST",
     body: {
@@ -76,7 +76,7 @@ export async function uploadProductImage(
     if (!uploaded.ok)
       throw new Error(`Image upload failed (${uploaded.status})`)
 
-    const asset = await caller<MediaAsset>({
+    const asset = await fetcher<MediaAsset>({
       url: `/external/media/upload/${initialized.upload.id}/complete`,
       method: "POST",
       body: {},
@@ -85,7 +85,7 @@ export async function uploadProductImage(
     return asset.id
   } catch (error) {
     try {
-      await caller({
+      await fetcher({
         url: `/external/media/upload/${initialized.upload.id}`,
         method: "DELETE",
       })

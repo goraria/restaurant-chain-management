@@ -8,7 +8,7 @@ import type {
   PaymentList,
   PaymentProvider,
 } from "@/utils/payment-types"
-import { createMutationService, defineMutation, defineQuery } from "@/utils/caller"
+import { createMutation, defineMutation, defineQuery } from "@/utils/fetcher"
 
 export const paymentKey = ["payment"] as const
 
@@ -18,7 +18,7 @@ export const useOrderPaymentQuery = createAccountQueryService(
     query: ({ orderId }) => ({
       url: "/external/payment/feed",
       method: "GET",
-      params: { referenceType: "order", referenceId: orderId, limit: 10 },
+      query: { referenceType: "order", referenceId: orderId, limit: 10 },
       unwrapData: false,
     }),
     queryOptions: ({ orderId, enabled }) => ({
@@ -35,7 +35,7 @@ export const useInvoicePaymentQuery = createAccountQueryService(
     query: ({ invoiceId }) => ({
       url: "/external/payment/feed",
       method: "GET",
-      params: { referenceType: "invoice", referenceId: invoiceId, limit: 10 },
+      query: { referenceType: "invoice", referenceId: invoiceId, limit: 10 },
       unwrapData: false,
     }),
     queryOptions: ({ invoiceId, enabled }) => ({
@@ -46,7 +46,7 @@ export const useInvoicePaymentQuery = createAccountQueryService(
   })
 )
 
-export const useCreatePaymentMutation = createMutationService(
+export const useCreatePaymentMutation = createMutation(
   defineMutation<
     PaymentIntentResult,
     {
@@ -85,7 +85,7 @@ export const useCreatePaymentMutation = createMutationService(
   })
 )
 
-export const useQueryPaymentMutation = createMutationService(
+export const useQueryPaymentMutation = createMutation(
   defineMutation<Payment, string>({
     query: (id) => ({
       url: `/external/payment/${id}/query`,

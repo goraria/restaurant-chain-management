@@ -2,7 +2,7 @@
 import { createAccountQueryService } from "@/utils/account-query"
 
 
-import { createMutationService, defineMutation, defineQuery } from "@/utils/caller"
+import { createMutation, defineMutation, defineQuery } from "@/utils/fetcher"
 
 export interface SellerStore {
   id: string
@@ -65,7 +65,7 @@ const sellerProductKey = ["seller", "product"] as const
 export const useSellerContextQuery = createAccountQueryService(
   defineQuery<SellerContext, undefined>({
     queryKey: ["seller", "context"],
-    query: { url: "/internal/restaurant/seller/context", method: "GET" },
+    query: { url: "/internal/seller/context", method: "GET" },
     queryOptions: { staleTime: 60_000, retry: false },
   })
 )
@@ -76,9 +76,9 @@ export const useSellerProductQuery = createAccountQueryService(
       queryKey: ({ limit, offset, query }) =>
         [...sellerProductKey, limit, offset, query] as const,
       query: ({ limit, offset, query }) => ({
-        url: "/internal/restaurant/seller/product",
+        url: "/internal/seller/product",
         method: "GET",
-        params: { limit, offset, query },
+        query: { limit, offset, query },
         unwrapData: false,
       }),
       queryOptions: { staleTime: 10_000, retry: false },
@@ -86,13 +86,13 @@ export const useSellerProductQuery = createAccountQueryService(
   )
 )
 
-export const useCreateSellerProductMutation = createMutationService(
+export const useCreateSellerProductMutation = createMutation(
   defineMutation<
     { id: string; slug: string; status: string; listingId: string },
     CreateSellerProductInput
   >({
     query: (body) => ({
-      url: "/internal/restaurant/seller/product",
+      url: "/internal/seller/product",
       method: "POST",
       body,
       toast: { success: "Product saved", error: (error) => error.message },

@@ -17,7 +17,7 @@ import {
   CardDescription,
   CardContent,
 } from "@gorth-com/primitive/default/card";
-import { BusinessRecordForm } from "@/components/business/record-form";
+import { BusinessRecordForm } from "@/components/form/business-record";
 import { OrganizationContextSelector } from "@/components/organization/context-selector";
 import {
   useBusinessContext,
@@ -276,8 +276,8 @@ function BusinessModule({ resource }: { resource: string }) {
     },
   ];
   async function save(value: BusinessRow) {
-    let body = { ...value },
-      url = base + "/" + (e.resource ?? resource),
+    const body = { ...value };
+    let url = base + "/" + (e.resource ?? resource),
       method: "POST" | "PUT" | "PATCH" = "POST";
     if (mode === "edit") {
       url += "/" + record!.id;
@@ -301,7 +301,7 @@ function BusinessModule({ resource }: { resource: string }) {
     setRecord(null);
     retry.current = null;
   }
-  const root = "/administrator/commerce";
+  const root = "/admin/commerce";
   return (
     <section className="space-y-6">
       <OrganizationContextSelector />

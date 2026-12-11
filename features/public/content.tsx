@@ -17,7 +17,7 @@ export function ContentView({ kind }: { kind?: string }) {
       kind: string;
       createdAt: string;
     }>
-  >("/restaurant/content", {}, { public: true });
+  >("/internal/content", {}, { public: true });
   return (
     <section className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">

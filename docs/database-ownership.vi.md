@@ -36,7 +36,7 @@ Legacy được giữ nguyên. Migration dùng transaction/advisory lock, giữ 
 
 ## API đã hoạt động
 
-Đường gốc: `/restaurant/operation`.
+Đường gốc: `/internal/operation`.
 
 | Endpoint | Chính sách |
 | --- | --- |
@@ -64,12 +64,11 @@ Không dùng việc tạo đủ bảng để kết luận các hành trình trê
 NEXT_PUBLIC_APP_URL=http://localhost:3036
 NEXT_PUBLIC_AUTH_URL=https://gorth-auth.vercel.app
 NEXT_OAUTH_CLIENT_ID=gorth-restaurant-chain-management-system
-NEXT_OAUTH_COMMERCE_AUDIENCE=http://localhost:5059
 NEXT_SESSION_SECRET=<server-only-random-secret>
 DATABASE_URL=<private-neon-url>
 ```
 
-Các audience của 7 service còn lại có trong .env.example. Next đọc .env.local, không đọc .env.example. Không copy secret vào ví dụ.
+Chọn OAuth resource đã đăng ký tại SSO trong `/admin/service` cho từng service. Next đọc cấu hình ứng dụng từ `.env.local`.
 
 Trong registry SSO, cần client ID đúng như trên, callback `http://localhost:3036/auth/callback/gorth`, audience ứng dụng và Commerce cùng các scope restaurant:read/restaurant:write. Source SSO nằm ngoài phạm vi nên không được sửa trong nhiệm vụ này.
 

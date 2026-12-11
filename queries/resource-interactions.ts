@@ -2,7 +2,7 @@
 import { createAccountQueryService } from "@/utils/account-query"
 
 
-import { createMutationService, defineMutation, defineQuery } from "@/utils/caller"
+import { createMutation, defineMutation, defineQuery } from "@/utils/fetcher"
 
 export interface RestaurantResourceTarget {
   resourceId: string
@@ -41,7 +41,7 @@ const resourceStateService = defineQuery<
   query: ({ resourceId, resourceType }) => ({
     url: resourcePath("state", resourceType),
     method: "GET",
-    params: { id: resourceId },
+    query: { id: resourceId },
   }),
   queryOptions: ({ resourceId, enabled }) => ({
     enabled: enabled && Boolean(resourceId),
@@ -56,7 +56,7 @@ const bookmarkMutationService = defineMutation<unknown, RestaurantResourceTarget
       url: resourcePath("bookmark", resourceType),
       method: "PUT",
       body: {},
-      params: { id: resourceId, list: "bookmark" },
+      query: { id: resourceId, list: "bookmark" },
       toast: { error: (error) => error.message },
     }),
     invalidates: (_data, { resourceId, resourceType }) => [
@@ -72,7 +72,7 @@ const removeBookmarkMutationService = defineMutation<
   query: ({ resourceId, resourceType }) => ({
     url: resourcePath("bookmark", resourceType),
     method: "DELETE",
-    params: { id: resourceId, list: "bookmark" },
+    query: { id: resourceId, list: "bookmark" },
     toast: { error: (error) => error.message },
   }),
   invalidates: (_data, { resourceId, resourceType }) => [
@@ -82,10 +82,10 @@ const removeBookmarkMutationService = defineMutation<
 
 export const useRestaurantResourceStateQuery =
   createAccountQueryService(resourceStateService)
-export const useRestaurantBookmarkMutation = createMutationService(
+export const useRestaurantBookmarkMutation = createMutation(
   bookmarkMutationService
 )
-export const useRestaurantRemoveBookmarkMutation = createMutationService(
+export const useRestaurantRemoveBookmarkMutation = createMutation(
   removeBookmarkMutationService
 )
 

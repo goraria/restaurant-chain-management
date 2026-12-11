@@ -1,23 +1,29 @@
 import "server-only";
-import { sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, getColumns, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import type { AnyPgTable } from "drizzle-orm/pg-core";
 import { getDatabase } from "@/database";
+import { recipes, staffSchedules, staffAttendances, diningSessions, serviceTasks, menuCollections, restaurantContents,
+  diningTables, recipeIngredients, diningOrders,
+} from "@/database/schema";
+import { rawDatabaseColumns, rawDatabaseInput } from "@/models/index";
 import { rawRequireActiveUserByExternalUserId } from "@/models/user"
 import { rawCheckMerchantPermission, rawCheckMerchantStore, rawCheckMerchantMember } from "@/services/merchant-access"
 import { rawCommerceRequest } from "@/services/commerce-client";
 import { RestaurantError } from "@/lib/restaurant-error";
 import { formatDomainRow } from "@/utils/formatter";
+import { hasStaffScheduleByMemberOverlap } from "@/models/staff-schedule";
 import type {
   HospitalityResource,
   HospitalityQuery,
 } from "@/schemas/hospitality";
 const tables = {
-  recipe: "recipe",
-  schedule: "staff_schedule",
-  attendance: "staff_attendance",
-  seating: "dining_session",
-  task: "service_task",
-  menu: "menu_collection",
-  content: "restaurant_content",
+  recipe: recipes,
+  schedule: staffSchedules,
+  attendance: staffAttendances,
+  seating: diningSessions,
+  task: serviceTasks,
+  menu: menuCollections,
+  content: restaurantContents,
 } as const;
 export async function rawListHospitality(
   token: string,
@@ -25,20 +31,21 @@ export async function rawListHospitality(
   q: HospitalityQuery,
 ) {
   const membership = await rawCheckMerchantPermission(token, q.merchantId, undefined, q.storeId);
-  const allowedStores = membership.allowedStoreIds.length ? sql`IN (${sql.join(membership.allowedStoreIds.map(id => sql`${id}::uuid`), sql`, `)})` : sql`IN (NULL)`;
-  const branchScope = membership.canManage || resource === "recipe" ? sql`` : resource === "seating" ? sql`AND table_id IN (SELECT id FROM dining_table WHERE store_id ${allowedStores})` : sql`AND store_id ${allowedStores}`;
-  const table = sql.identifier(tables[resource]);
-  const filter =
-    resource === "seating"
-      ? sql`table_id IN(SELECT id FROM dining_table WHERE merchant_id=${q.merchantId}::uuid ${q.storeId ? sql`AND store_id=${q.storeId}::uuid` : sql``})`
-      : sql`merchant_id=${q.merchantId}::uuid ${q.storeId && resource !== "recipe" ? sql`AND store_id=${q.storeId}::uuid` : sql``}`;
+  const table: AnyPgTable = tables[resource], columns = getColumns(table), db = getDatabase();
+  const scopedTables = db.select({ id: diningTables.id }).from(diningTables).where(and(
+    eq(diningTables.merchantId, q.merchantId), q.storeId ? eq(diningTables.storeId, q.storeId) : undefined,
+    membership.canManage ? undefined : inArray(diningTables.storeId, membership.allowedStoreIds),
+  ));
+  const filter = resource === "seating" ? inArray(diningSessions.tableId, scopedTables)
+    : and(eq(columns.merchantId, q.merchantId), q.storeId && resource !== "recipe" ? eq(columns.storeId, q.storeId) : undefined,
+      membership.canManage || resource === "recipe" ? undefined : inArray(columns.storeId, membership.allowedStoreIds));
   const search =
     resource === "recipe" || resource === "menu"
-      ? sql`AND name ILIKE ${"%" + q.q + "%"}`
+      ? ilike(columns.name, "%" + q.q + "%")
       : resource === "task" || resource === "content"
-        ? sql`AND title ILIKE ${"%" + q.q + "%"}`
-        : sql``;
-  let privacy = sql``;
+        ? ilike(columns.title, "%" + q.q + "%")
+        : undefined;
+  let privacy: SQL | undefined;
   if (
     ["schedule", "attendance", "task"].includes(resource) &&
     !membership.canManage && !(q.storeId && membership.manageStoreIds.includes(q.storeId))
@@ -46,19 +53,16 @@ export async function rawListHospitality(
     const self = { id: membership.subject };
     privacy =
       resource === "task"
-        ? sql`AND (assignee_id=${self.id}::uuid OR assignee_id IS NULL)`
-        : sql`AND member_user_id=${self.id}::uuid`;
+        ? or(eq(columns.assigneeId, self.id), isNull(columns.assigneeId))
+        : eq(columns.memberUserId, self.id);
   }
   return getDatabase().transaction(async (tx) => {
-    const rows = await tx.execute(
-      sql`SELECT * FROM ${table} WHERE ${filter} ${branchScope} ${search} ${privacy} ORDER BY id LIMIT ${q.limit} OFFSET ${q.offset}`,
-    );
-    const count = await tx.execute(
-      sql`SELECT count(*)::int AS n FROM ${table} WHERE ${filter} ${branchScope} ${search} ${privacy}`,
-    );
+    const predicate = and(filter, search, privacy);
+    const rows = await tx.select(rawDatabaseColumns(table)).from(table).where(predicate).orderBy(asc(columns.id)).limit(q.limit).offset(q.offset);
+    const counts = await tx.select({ n: count() }).from(table).where(predicate);
     return {
       data: rows.map(formatDomainRow),
-      total: Number(count[0]?.n ?? 0),
+      total: Number(counts[0]?.n ?? 0),
       limit: q.limit,
       offset: q.offset,
     };
@@ -69,18 +73,15 @@ export async function rawGetHospitality(
   resource: HospitalityResource,
   id: string,
 ) {
-  const table = sql.identifier(tables[resource]),
+  const table: AnyPgTable = tables[resource],
     db = getDatabase();
-  const rows = await db.execute(
-    sql`SELECT * FROM ${table} WHERE id=${id}::uuid`,
-  );
+  const rows = await db.select(rawDatabaseColumns(table)).from(table).where(eq(getColumns(table).id, id));
   const row = rows[0];
   if (!row) throw new RestaurantError("not_found", 404);
   let merchant = String(row.merchant_id ?? ""), store = row.store_id ? String(row.store_id) : undefined;
   if (resource === "seating") {
-    const t = await db.execute(
-      sql`SELECT merchant_id,store_id FROM dining_table WHERE id=${row.table_id}::uuid`,
-    );
+    const t = await db.select({ merchant_id: diningTables.merchantId, store_id: diningTables.storeId })
+      .from(diningTables).where(eq(diningTables.id, String(row.table_id)));
     merchant = String(t[0]?.merchant_id ?? "");
     store = t[0]?.store_id ? String(t[0].store_id) : undefined;
   }
@@ -100,15 +101,12 @@ export async function rawGetHospitality(
   const result = formatDomainRow(row);
   if (resource === "recipe")
     result.ingredients = (
-      await db.execute(
-        sql`SELECT * FROM recipe_ingredient WHERE recipe_id=${id}::uuid ORDER BY ingredient_variant_id`,
-      )
+      await db.select(rawDatabaseColumns(recipeIngredients)).from(recipeIngredients)
+        .where(eq(recipeIngredients.recipeId, id)).orderBy(asc(recipeIngredients.ingredientVariantId))
     ).map(formatDomainRow);
   if (resource === "seating")
     result.orders = (
-      await db.execute(
-        sql`SELECT * FROM dining_order WHERE session_id=${id}::uuid`,
-      )
+      await db.select(rawDatabaseColumns(diningOrders)).from(diningOrders).where(eq(diningOrders.sessionId, id))
     ).map(formatDomainRow);
   return result;
 }
@@ -126,15 +124,12 @@ export async function rawSaveHospitality(
     const db = getDatabase();
     return db.transaction(async (tx) => {
       const t = (
-        await tx.execute(
-          sql`SELECT * FROM dining_table WHERE id=${p.tableId}::uuid FOR UPDATE`,
-        )
+        await tx.select(rawDatabaseColumns(diningTables)).from(diningTables).where(eq(diningTables.id, String(p.tableId))).for("update")
       )[0];
       if (!t || !t.active) throw new RestaurantError("table_not_found", 404);
       await rawCheckMerchantPermission(token, String(t.merchant_id), ["fulfillment"], String(t.store_id));
-      const r = await tx.execute(
-        sql`INSERT INTO dining_session(table_id,opened_by_user_id) VALUES(${p.tableId}::uuid,${user.id}::uuid) RETURNING *`,
-      );
+      const r = await tx.insert(diningSessions).values({ tableId: String(p.tableId), openedByUserId: user.id })
+        .returning(rawDatabaseColumns(diningSessions));
       return formatDomainRow(r[0]!);
     });
   }
@@ -187,91 +182,55 @@ export async function rawSaveHospitality(
   }
   const data = { ...p };
   delete data.ingredients;
-  const columnMap: Record<string, string> = {
-    merchantId: "merchant_id",
-    storeId: "store_id",
-    dishVariantId: "dish_variant_id",
-    cookMinutes: "cook_minutes",
-    prepMinutes: "prep_minutes",
-    memberUserId: "member_user_id",
-    startsAt: "starts_at",
-    endsAt: "ends_at",
-    scheduleId: "schedule_id",
-    workDate: "work_date",
-    checkedInAt: "checked_in_at",
-    checkedOutAt: "checked_out_at",
-    breakMinutes: "break_minutes",
-    assigneeId: "assignee_id",
-    dueAt: "due_at",
-    productIds: "product_ids",
-  };
-  const entries = Object.entries(data).map(
-    ([k, v]) => [columnMap[k] ?? k, v] as const,
-  );
-  const value = (column: string, v: unknown): SQL =>
-    column === "product_ids" ? sql`${JSON.stringify(v)}::jsonb` : sql`${v}`;
   return getDatabase().transaction(async (tx) => {
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtext(${merchantId + ":" + resource}))`,
-    );
+    await tx.select({ lock: sql`pg_advisory_xact_lock(hashtext(${merchantId + ":" + resource}))` }).from(sql`(values (1)) as lock_scope(value)`);
     if (resource === "schedule" && p.status !== "cancelled") {
-      const overlaps = await tx.execute(
-        sql`SELECT id FROM staff_schedule WHERE merchant_id=${merchantId}::uuid AND member_user_id=${p.memberUserId}::uuid AND status<>'cancelled' AND starts_at<${p.endsAt}::timestamptz AND ends_at>${p.startsAt}::timestamptz AND (${id ?? null}::uuid IS NULL OR id<>${id ?? null}::uuid)`,
-      );
-      if (overlaps.length) throw new RestaurantError("shift_overlap", 409);
+      const hasConflict = await hasStaffScheduleByMemberOverlap({
+        merchantId,
+        memberUserId: String(p.memberUserId),
+        startsAt: String(p.startsAt),
+        endsAt: String(p.endsAt),
+        excludeId: id,
+      }, tx);
+      if (hasConflict) throw new RestaurantError("shift_overlap", 409);
     }
     if (resource === "attendance" && p.scheduleId) {
       const shift = (
-        await tx.execute(
-          sql`SELECT id FROM staff_schedule WHERE id=${p.scheduleId}::uuid AND merchant_id=${merchantId}::uuid AND store_id=${p.storeId}::uuid AND member_user_id=${p.memberUserId}::uuid`,
-        )
+        await tx.select({ id: staffSchedules.id }).from(staffSchedules).where(and(eq(staffSchedules.id, String(p.scheduleId)),
+          eq(staffSchedules.merchantId, merchantId), eq(staffSchedules.storeId, String(p.storeId)), eq(staffSchedules.memberUserId, String(p.memberUserId))))
       )[0];
       if (!shift) throw new RestaurantError("schedule_binding_invalid", 422);
     }
-    const table = sql.identifier(tables[resource]);
+    const table: AnyPgTable = tables[resource], columns = getColumns(table);
+    const values = rawDatabaseInput(table, data);
     let rows;
     if (id) {
       if (!version) throw new RestaurantError("version_required", 422);
-      rows = await tx.execute(
-        sql`UPDATE ${table} SET ${sql.join(
-          entries
-            .filter(([c]) => c !== "merchant_id")
-            .map(([c, v]) => sql`${sql.identifier(c)}=${value(c, v)}`),
-          sql`, `,
-        )},version=version+1 WHERE id=${id}::uuid AND merchant_id=${merchantId}::uuid AND version=${version} RETURNING *`,
-      );
+      delete values.merchantId;
+      rows = await tx.update(table).set({ ...values, version: sql`${columns.version} + 1` })
+        .where(and(eq(columns.id, id), eq(columns.merchantId, merchantId), eq(columns.version, version)))
+        .returning(rawDatabaseColumns(table));
       if (!rows.length) throw new RestaurantError("version_conflict", 409);
     } else {
-      if (resource === "recipe") entries.push(["created_by_user_id", user.id]);
+      if (resource === "recipe") values.createdByUserId = user.id;
       if (resource === "schedule")
-        entries.push(["created_by_user_id", user.id]);
+        values.createdByUserId = user.id;
       if (resource === "attendance")
-        entries.push(["recorded_by_user_id", user.id]);
-      if (resource === "content") entries.push(["created_by_user_id", user.id]);
-      rows = await tx.execute(
-        sql`INSERT INTO ${table}(${sql.join(
-          entries.map(([c]) => sql.identifier(c)),
-          sql`, `,
-        )}) VALUES(${sql.join(
-          entries.map(([c, v]) => value(c, v)),
-          sql`, `,
-        )}) RETURNING *`,
-      );
+        values.recordedByUserId = user.id;
+      if (resource === "content") values.createdByUserId = user.id;
+      rows = await tx.insert(table).values(values).returning(rawDatabaseColumns(table));
     }
     const row = rows[0]!;
     if (resource === "recipe") {
-      await tx.execute(
-        sql`DELETE FROM recipe_ingredient WHERE recipe_id=${row.id}::uuid`,
-      );
+      await tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, String(row.id)));
       for (const i of p.ingredients as Array<{
         ingredientVariantId: string;
         quantity: number;
         unit: string;
         notes: string | null;
       }>)
-        await tx.execute(
-          sql`INSERT INTO recipe_ingredient(recipe_id,ingredient_variant_id,quantity,unit,notes) VALUES(${row.id}::uuid,${i.ingredientVariantId}::uuid,${i.quantity},${i.unit},${i.notes})`,
-        );
+        await tx.insert(recipeIngredients).values({ recipeId: String(row.id), ingredientVariantId: i.ingredientVariantId,
+          quantity: String(i.quantity), unit: i.unit, notes: i.notes });
     }
     return formatDomainRow(row);
   });
@@ -286,9 +245,9 @@ export async function rawDeleteHospitality(
   if (resource === "seating")
     throw new RestaurantError("seating_must_be_closed", 409);
   await rawCheckMerchantPermission(token, String(row.merchantId), [], row.storeId ? String(row.storeId) : undefined);
-  const rows = await getDatabase().execute(
-    sql`DELETE FROM ${sql.identifier(tables[resource])} WHERE id=${id}::uuid AND version=${version} RETURNING id`,
-  );
+  const table: AnyPgTable = tables[resource], columns = getColumns(table);
+  const rows = await getDatabase().delete(table).where(and(eq(columns.id, id), eq(columns.version, version)))
+    .returning({ id: columns.id });
   if (!rows.length) throw new RestaurantError("version_conflict", 409);
   return { deleted: true };
 }
@@ -301,9 +260,9 @@ export async function rawLinkSeatingOrder(
   const user = await rawRequireActiveUserByExternalUserId(subject);
   return getDatabase().transaction(async (tx) => {
     const s = (
-      await tx.execute(
-        sql`SELECT s.*,t.merchant_id,t.store_id FROM dining_session s JOIN dining_table t ON t.id=s.table_id WHERE s.id=${id}::uuid FOR UPDATE OF s`,
-      )
+      await tx.select({ ...rawDatabaseColumns(diningSessions), status: diningSessions.status, version: diningSessions.version, merchant_id: diningTables.merchantId, store_id: diningTables.storeId })
+        .from(diningSessions).innerJoin(diningTables, eq(diningTables.id, diningSessions.tableId))
+        .where(eq(diningSessions.id, id)).for("update", { of: diningSessions })
     )[0];
     if (!s || s.status !== "open")
       throw new RestaurantError("seating_not_open", 409);
@@ -314,26 +273,23 @@ export async function rawLinkSeatingOrder(
     );
     if (o.merchant_id !== s.merchant_id || o.store_id !== s.store_id)
       throw new RestaurantError("order_binding_invalid", 422);
-    await tx.execute(
-      sql`INSERT INTO dining_order(session_id,commerce_order_id,added_by_user_id) VALUES(${id}::uuid,${commerceOrderId}::uuid,${user.id}::uuid) ON CONFLICT(session_id,commerce_order_id) DO NOTHING`,
-    );
+    await tx.insert(diningOrders).values({ sessionId: id, commerceOrderId, addedByUserId: user.id })
+      .onConflictDoNothing({ target: [diningOrders.sessionId, diningOrders.commerceOrderId] });
     return { linked: true };
   });
 }
 export async function rawCloseSeating(token: string, id: string, version: number) {
   return getDatabase().transaction(async (tx) => {
     const s = (
-      await tx.execute(
-        sql`SELECT s.*,t.merchant_id,t.store_id FROM dining_session s JOIN dining_table t ON t.id=s.table_id WHERE s.id=${id}::uuid FOR UPDATE OF s`,
-      )
+      await tx.select({ ...rawDatabaseColumns(diningSessions), status: diningSessions.status, version: diningSessions.version, merchant_id: diningTables.merchantId, store_id: diningTables.storeId })
+        .from(diningSessions).innerJoin(diningTables, eq(diningTables.id, diningSessions.tableId))
+        .where(eq(diningSessions.id, id)).for("update", { of: diningSessions })
     )[0];
     if (!s) throw new RestaurantError("not_found", 404);
     await rawCheckMerchantPermission(token, String(s.merchant_id), ["fulfillment"], String(s.store_id));
     if (s.version !== version || s.status !== "open")
       throw new RestaurantError("version_conflict", 409);
-    const links = await tx.execute(
-      sql`SELECT commerce_order_id FROM dining_order WHERE session_id=${id}::uuid`,
-    );
+    const links = await tx.select({ commerce_order_id: diningOrders.commerceOrderId }).from(diningOrders).where(eq(diningOrders.sessionId, id));
     for (const l of links) {
       const o = await rawCommerceRequest<{
         payment_status: string;
@@ -347,9 +303,8 @@ export async function rawCloseSeating(token: string, id: string, version: number
     }
     return formatDomainRow(
       (
-        await tx.execute(
-          sql`UPDATE dining_session SET status='closed',closed_at=now(),version=version+1 WHERE id=${id}::uuid RETURNING *`,
-        )
+        await tx.update(diningSessions).set({ status: "closed", closedAt: sql`now()`, version: sql`${diningSessions.version} + 1` })
+          .where(eq(diningSessions.id, id)).returning(rawDatabaseColumns(diningSessions))
       )[0]!,
     );
   });

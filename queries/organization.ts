@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@gorth-com/primitive/cores/tanstack/query";
-import { caller } from "@/utils/caller";
+import { fetcher } from "@/utils/fetcher";
 import { useAuth } from "@/hooks/use-auth";
 import type { OrganizationContext } from "@/schemas/organization";
 export type { OrganizationContext };
@@ -12,7 +12,7 @@ export function useOrganizationContext() {
   const auth = useAuth();
   return useQuery<OrganizationContext>({
     queryKey: ["organization-context", auth.account?.id],
-    queryFn: () => caller({ url: "/internal/restaurant/context", auth: true }),
+    queryFn: () => fetcher({ url: "/internal/context", auth: true }),
     enabled: auth.authenticated,
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -21,16 +21,16 @@ export function useOrganizationContext() {
 }
 export function useOrganizationQuery<T>(
   operation: string,
-  params: Record<string, unknown> = {},
+  query: Record<string, unknown> = {},
   enabled = true,
 ) {
   const auth = useAuth();
   return useQuery<T>({
-    queryKey: ["organization", auth.account?.id, operation, params],
+    queryKey: ["organization", auth.account?.id, operation, query],
     queryFn: () =>
-      caller({
-        url: "/internal/restaurant/organization/" + operation,
-        params,
+      fetcher({
+        url: "/internal/organization/" + operation,
+        query,
         auth: true,
       }),
     enabled: auth.authenticated && enabled,
@@ -42,11 +42,11 @@ export function useOrganizationMutation() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (p: { operation: string; body: unknown }) =>
-      caller({
+      fetcher({
         url:
           p.operation === "context"
-            ? "/internal/restaurant/context"
-            : "/internal/restaurant/organization/" + p.operation,
+            ? "/internal/context"
+            : "/internal/organization/" + p.operation,
         method: p.operation === "context" ? "PUT" : "POST",
         body: p.body,
         auth: true,

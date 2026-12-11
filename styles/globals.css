@@ -6,4 +6,5 @@
 @source "../layouts";
 @source "../features";
 @source "../components";
+@source "../utils/renderer.tsx";
 @source not "../legacy";

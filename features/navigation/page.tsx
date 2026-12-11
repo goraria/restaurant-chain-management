@@ -29,7 +29,7 @@ import { OrderDetailView } from "@/features/commerce/order-detail";
 import { RestaurantSummary } from "@/features/workspace/summary";
 import { useAuth } from "@/hooks/use-auth";
 import { authUrl } from "@/utils/environment";
-import { SellerProductForm } from "@/features/seller/product-form";
+import { SellerProductForm } from "@/components/form/seller-product";
 import { SupportView } from "@/features/platform/support";
 import { useRestaurant } from "@/providers/restaurant";
 import { OrderOperations } from "@/features/workspace/order-operations";
@@ -37,7 +37,18 @@ import { OperationsSummary } from "@/features/workspace/operations-summary";
 import { LoyaltyView } from "@/features/workspace/loyalty";
 import { StaffReport } from "@/features/workspace/report";
 import { OrganizationWorkspace } from "@/features/organization";
+import { OrganizationRecord } from "@/features/organization/record";
 import { BusinessWorkspace } from "@/features/business";
+import { PaymentResult } from "@/features/payment/result";
+import { DeliveryTracking } from "@/features/workspace/delivery-tracking";
+import { RestaurantAnalytics } from "@/features/workspace/analytics";
+
+const ssoAccountPaths: Readonly<Record<string, string>> = {
+  "/forgot-password": "/auth/forgot-password",
+  "/reset-password": "/auth/reset-password",
+  "/change-password": "/auth/change-password",
+  "/verify-email": "/auth/verify",
+};
 export function RestaurantPage({
   routePath,
   params = {},
@@ -49,7 +60,24 @@ export function RestaurantPage({
   const spec = restaurantPages.find((p) => p.path === routePath),
     id = typeof params.id === "string" ? params.id : "";
   if (!spec) return <p role="alert">Không tìm thấy trang.</p>;
-  if (routePath.startsWith("/administrator/organization"))
+  if (
+    routePath === "/admin/organization/[id]" ||
+    routePath === "/admin/organization/edit/[id]" ||
+    routePath === "/admin/organization/create"
+  )
+    return (
+      <OrganizationRecord
+        id={id}
+        mode={
+          spec.mode === "edit"
+            ? "edit"
+            : spec.mode === "create"
+              ? "create"
+              : "show"
+        }
+      />
+    );
+  if (routePath.startsWith("/admin/organization"))
     return (
       <OrganizationWorkspace
         initialSection={
@@ -65,6 +93,21 @@ export function RestaurantPage({
     return <LoyaltyView key={context.merchantId} />;
   if (routePath === "/manager/staff/reviews") return <StaffReport />;
   if (
+    routePath === "/manager/analytics/revenue" ||
+    routePath === "/manager/analytics/trends"
+  )
+    return <RestaurantAnalytics revenue={routePath.endsWith("/revenue")} />;
+  if (
+    routePath === "/manager/delivery" ||
+    routePath === "/manager/order/tracking"
+  )
+    return (
+      <DeliveryTracking
+        key={context.merchantId + ":" + context.storeId}
+        orders={routePath === "/manager/order/tracking"}
+      />
+    );
+  if (
     spec.feature === "workspace" &&
     spec.entity === "product" &&
     spec.mode === "create"
@@ -77,6 +120,8 @@ export function RestaurantPage({
         entityKey={spec.entity!}
         mode={spec.mode}
         id={id || undefined}
+        menuDesign={routePath === "/manager/menu/design"}
+        inventoryAudit={routePath === "/warehouse/inventory/audit"}
       />
     );
   switch (spec.feature) {
@@ -142,13 +187,17 @@ export function RestaurantPage({
     case "notification":
       return <ServiceFeed kind="notification" />;
     case "payment":
+      if (routePath === "/payment/success" || routePath === "/payment/failure")
+        return (
+          <PaymentResult expectedSuccess={routePath === "/payment/success"} />
+        );
       return <ServiceFeed kind="payment" />;
     case "favorite":
       return <ServiceFeed kind="favorite" />;
     case "review":
       return <ServiceFeed kind="review" />;
     case "support":
-      return <SupportView />;
+      return <SupportView conversationId={id || undefined} />;
     case "content":
       return (
         <ContentView kind={routePath === "/contact" ? "contact" : undefined} />
@@ -293,6 +342,7 @@ function AccountProfile() {
 function CentralAuthentication({ routePath }: { routePath: string }) {
   const auth = useAuth(),
     params = useSearchParams();
+  const accountPath = ssoAccountPaths[routePath];
   const back = params.get("returnTo");
   const safe =
     back?.startsWith("/") && !back.startsWith("//") ? back : "/account";
@@ -315,15 +365,11 @@ function CentralAuthentication({ routePath }: { routePath: string }) {
           Tiếp tục với Gorth
         </Button>
         {auth.error && <p role="alert">{auth.error.message}</p>}
-        {routePath.includes("password") || routePath.includes("verify") ? (
+        {accountPath && authUrl ? (
           <Button
             variant="link"
             nativeButton={false}
-            render={
-              <a
-                href={authUrl ? new URL(routePath, authUrl).href : "/sign-in"}
-              />
-            }
+            render={<a href={new URL(accountPath, authUrl).href} />}
           >
             Mở trang bảo mật tại SSO
           </Button>

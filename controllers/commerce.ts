@@ -1,7 +1,6 @@
-import type { Context } from "hono"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { rawQuote as quoteServices } from "@/services/commerce"
-export async function actQuote(context:Context<ApiEnv>){return context.json({data:await quoteServices(await delegatedToken(context),await context.req.json())},200)}
+export async function actQuote(context:Event){return context.json({data:await quoteServices(await delegatedToken(context),await context.req.json())},200)}
 import { delegatedToken, parameter } from "@/utils/controller"
 import {
   rawGetCart as getCartServices,
@@ -17,7 +16,7 @@ import {
   rawGetOrder as getOrderServices,
   rawCancelOrder as cancelOrderServices,
 } from "@/services/commerce"
-export async function actGetCart(context: Context<ApiEnv>) {
+export async function actGetCart(context: Event) {
   try {
     return context.json(
       { data: await getCartServices(await delegatedToken(context)) },
@@ -27,7 +26,7 @@ export async function actGetCart(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actAddCartItem(context: Context<ApiEnv>) {
+export async function actAddCartItem(context: Event) {
   try {
     return context.json(
       {
@@ -42,7 +41,7 @@ export async function actAddCartItem(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateCartItem(context: Context<ApiEnv>) {
+export async function actUpdateCartItem(context: Event) {
   try {
     return context.json(
       {
@@ -58,7 +57,7 @@ export async function actUpdateCartItem(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actRemoveCartItem(context: Context<ApiEnv>) {
+export async function actRemoveCartItem(context: Event) {
   try {
     return context.json(
       {
@@ -73,7 +72,7 @@ export async function actRemoveCartItem(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actListAddress(context: Context<ApiEnv>) {
+export async function actListAddress(context: Event) {
   try {
     return context.json(
       { data: await listAddressServices(await delegatedToken(context)) },
@@ -83,7 +82,7 @@ export async function actListAddress(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateAddress(context: Context<ApiEnv>) {
+export async function actCreateAddress(context: Event) {
   try {
     return context.json(
       {
@@ -98,7 +97,7 @@ export async function actCreateAddress(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateAddress(context: Context<ApiEnv>) {
+export async function actUpdateAddress(context: Event) {
   try {
     return context.json(
       {
@@ -114,7 +113,7 @@ export async function actUpdateAddress(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteAddress(context: Context<ApiEnv>) {
+export async function actDeleteAddress(context: Event) {
   try {
     return context.json(
       {
@@ -129,7 +128,7 @@ export async function actDeleteAddress(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCheckout(context: Context<ApiEnv>) {
+export async function actCheckout(context: Event) {
   try {
     return context.json(
       {
@@ -144,7 +143,7 @@ export async function actCheckout(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actListOrder(context: Context<ApiEnv>) {
+export async function actListOrder(context: Event) {
   try {
     return context.json(
       await listOrderServices(await delegatedToken(context), context.req.query()),
@@ -154,7 +153,7 @@ export async function actListOrder(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetOrder(context: Context<ApiEnv>) {
+export async function actGetOrder(context: Event) {
   try {
     return context.json(
       {
@@ -169,7 +168,7 @@ export async function actGetOrder(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCancelOrder(context: Context<ApiEnv>) {
+export async function actCancelOrder(context: Event) {
   try {
     return context.json(
       {

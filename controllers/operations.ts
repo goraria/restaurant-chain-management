@@ -1,5 +1,4 @@
-import type { Context } from "hono";
-import type { ApiEnv } from "@/utils/interface";
+import type { Event } from "@/modules/utils/interface";
 import { delegatedToken, externalUserId, parameter } from "@/utils/controller";
 import {
   tableInput,
@@ -9,7 +8,7 @@ import {
   uuid,
 } from "@/schemas/operations";
 import { rawListTables as listTablesServices, rawCreateTable as createTableServices, rawReserveTable as reserveTableServices, rawListReservations as listReservationsServices, rawCreateKitchenTicket as createKitchenTicketServices, rawListKitchen as listKitchenServices, rawTransitionKitchen as transitionKitchenServices } from "@/models/dining-table";
-export async function actListTables(c: Context<ApiEnv>) {
+export async function actListTables(c: Event) {
   return c.json(
     {
       data: await listTablesServices(
@@ -21,7 +20,7 @@ export async function actListTables(c: Context<ApiEnv>) {
     200,
   );
 }
-export async function actCreateTable(c: Context<ApiEnv>) {
+export async function actCreateTable(c: Event) {
   return c.json(
     {
       data: await createTableServices(
@@ -32,7 +31,7 @@ export async function actCreateTable(c: Context<ApiEnv>) {
     201,
   );
 }
-export async function actReserveTable(c: Context<ApiEnv>) {
+export async function actReserveTable(c: Event) {
   return c.json(
     {
       data: await reserveTableServices(
@@ -44,7 +43,7 @@ export async function actReserveTable(c: Context<ApiEnv>) {
     201,
   );
 }
-export async function actListReservations(c: Context<ApiEnv>) {
+export async function actListReservations(c: Event) {
   return c.json(
     {
       data: await listReservationsServices(
@@ -56,7 +55,7 @@ export async function actListReservations(c: Context<ApiEnv>) {
     200,
   );
 }
-export async function actCreateKitchenTicket(c: Context<ApiEnv>) {
+export async function actCreateKitchenTicket(c: Event) {
   return c.json(
     {
       data: await createKitchenTicketServices(
@@ -68,7 +67,7 @@ export async function actCreateKitchenTicket(c: Context<ApiEnv>) {
     201,
   );
 }
-export async function actListKitchen(c: Context<ApiEnv>) {
+export async function actListKitchen(c: Event) {
   return c.json(
     {
       data: await listKitchenServices(
@@ -80,7 +79,7 @@ export async function actListKitchen(c: Context<ApiEnv>) {
     200,
   );
 }
-export async function actTransitionKitchen(c: Context<ApiEnv>) {
+export async function actTransitionKitchen(c: Event) {
   return c.json(
     {
       data: await transitionKitchenServices(

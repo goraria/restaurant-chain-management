@@ -8,17 +8,16 @@ import {
   rawListStore as listStoreServices,
 } from "@/services/catalog"
 import { parameter } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
+import type { Event } from "@/modules/utils/interface"
 import {catalogQuery} from "@/schemas/catalog"
-export async function actGetCatalog(context: Context<ApiEnv>) {
+export async function actGetCatalog(context: Event) {
   try {
     return context.json({ data: await getCatalogServices() }, 200)
   } catch (error) {
     throw error
   }
 }
-export async function actListCategory(context: Context<ApiEnv>) {
+export async function actListCategory(context: Event) {
   try {
     return context.json(
       { data: await listCategoryServices(context.req.query("parent") ?? null) },
@@ -28,7 +27,7 @@ export async function actListCategory(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetCategory(context: Context<ApiEnv>) {
+export async function actGetCategory(context: Event) {
   try {
     return context.json(
       { data: await getCategoryServices(parameter(context, "slug")) },
@@ -38,14 +37,14 @@ export async function actGetCategory(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actListProduct(context: Context<ApiEnv>) {
+export async function actListProduct(context: Event) {
   try {
     return context.json(await listProductServices(catalogQuery.parse(context.req.query())), 200)
   } catch (error) {
     throw error
   }
 }
-export async function actGetProduct(context: Context<ApiEnv>) {
+export async function actGetProduct(context: Event) {
   try {
     return context.json(
       { data: await getProductServices(parameter(context, "slug")) },
@@ -55,7 +54,7 @@ export async function actGetProduct(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetStore(context: Context<ApiEnv>) {
+export async function actGetStore(context: Event) {
   try {
     return context.json(
       { data: await getStoreServices(parameter(context, "slug")) },
@@ -65,7 +64,7 @@ export async function actGetStore(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actListStore(context: Context<ApiEnv>) {
+export async function actListStore(context: Event) {
   try {
     return context.json({ data: await listStoreServices() }, 200)
   } catch (error) {

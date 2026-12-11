@@ -2,7 +2,46 @@ import z from "@gorth-com/structure/cores/zod";
 
 import { paginationSchema } from "@/schemas/restaurant";
 
-const moneySchema = z.coerce.number().finite().min(0).max(1_000_000_000);
+const priceSchema = z.number().finite().min(0).max(1_000_000_000);
+const stockSchema = z.number().int().min(0).max(1_000_000);
+
+export const sellerProductFormSchema = z
+  .object({
+    storeId: z.uuid("Choose a store."),
+    categoryId: z.uuid("Choose a category."),
+    brandId: z.union([z.uuid(), z.literal("none")]),
+    warehouseId: z.union([z.uuid(), z.literal("none")]),
+    kind: z.enum(["physical", "digital", "service"]),
+    title: z.string().trim().min(3).max(220),
+    description: z.string().trim().max(10_000),
+    price: z.string().trim().min(1).transform(Number).pipe(priceSchema),
+    sku: z.string().trim().min(1).max(160),
+    stock: z.string().trim().min(1).transform(Number).pipe(stockSchema),
+    files: z
+      .array(
+        z
+          .file()
+          .min(1)
+          .refine(
+            (file) => file.type.startsWith("image/"),
+            "Choose image files only.",
+          ),
+      )
+      .max(24),
+  })
+  .superRefine((value, context) => {
+    if (
+      value.kind === "physical" &&
+      value.stock > 0 &&
+      value.warehouseId === "none"
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["warehouseId"],
+        message: "A warehouse is required for stock.",
+      });
+    }
+  });
 
 export const createSellerProductSchema = z
   .object({
@@ -14,9 +53,9 @@ export const createSellerProductSchema = z
     title: z.string().trim().min(3).max(220),
     description: z.string().trim().max(10_000),
     kind: z.enum(["physical", "digital", "service"]),
-    price: moneySchema,
+    price: z.coerce.number().pipe(priceSchema),
     sku: z.string().trim().min(1).max(160),
-    stock: z.coerce.number().int().min(0).max(1_000_000),
+    stock: z.coerce.number().pipe(stockSchema),
     status: z.enum(["draft", "active"]),
     images: z.array(z.string().uuid()).max(24),
   })
